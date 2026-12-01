@@ -3,7 +3,7 @@ name: krew-render
 description: "Local Comfy stills and short video in Render occupancy. When to use each studio renderer. Talking clips — do not bake a dental arch; paste is mouth-place-and-shape."
 version: 0.3.3
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

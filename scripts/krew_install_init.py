@@ -56,6 +56,7 @@ import json
 import os
 import re
 import shutil
+import time
 import subprocess
 import sys
 from pathlib import Path
@@ -271,7 +272,68 @@ def profile_config(template: str, profile: str, endpoint: str, model: str, key_e
                       "  dispatch_in_gateway: false         # only the default profile's gateway dispatches")
     if profile != "crissa" and row:
         t = t.rstrip("\n") + "\n" + crew_blocks(profile, row, values, docker=docker)
+    if profile == "crissa" and row.get("command_allowlist"):
+        # HER OWN GATEWAY RESTART needs no approval (the User 2026-11-08: "only she knows when okay to restart her own"):
+        # exactly her failsafe script and the one detached restart of her gateway unit, nothing else.
+        t = t.rstrip("\n") + "\ncommand_allowlist:\n" + "".join(
+            "  - %s\n" % json.dumps(fill(x, values)) for x in row["command_allowlist"])
     return t
+
+
+def merge_kit_additions(dst: Path, profile: str, row: dict, values: dict, say, *, dry: bool) -> list:
+    """A KEPT profile config (the person's own file, never rewritten) takes the kit's ADDITIVE keys: today the crissa
+    row's `command_allowlist` entries (her own-gateway-restart failsafe). A missing entry is appended to the person's
+    own list (or the list is added when they have none); nothing of theirs is removed or changed; the file is backed up
+    first (`<name>.pre-krew-merge-<stamp>`); an unusual form (a flow list, a non-list value) is left alone and said.
+    Returns the entries added."""
+    want = [fill(x, values) for x in (row.get("command_allowlist") or [])] if profile == "crissa" else []
+    if not want or not dst.is_file():
+        return []
+    text = dst.read_text(encoding="utf-8")
+    lines = text.split("\n")
+    start = next((i for i, ln in enumerate(lines) if re.match(r"command_allowlist:\s*(#.*)?$", ln)), None)
+    q = lambda s: json.dumps(s)  # noqa: E731
+    if start is None:
+        if any(re.match(r"command_allowlist\s*:", ln) for ln in lines):
+            say(f"merge    {dst}: command_allowlist is written in a form krew does not edit; left as it is")
+            return []
+        missing = want
+        new = text.rstrip("\n") + "\ncommand_allowlist:\n" + "".join(f"  - {q(x)}\n" for x in missing)
+    else:
+        end = start + 1
+        have = []
+        while end < len(lines) and re.match(r"\s*-\s+", lines[end]):
+            have.append(re.sub(r"^\s*-\s+", "", lines[end]).split("  #")[0].strip().strip("'\""))
+            end += 1
+        missing = [x for x in want if x not in have]
+        if not missing:
+            return []
+        new = "\n".join(lines[:end] + [f"  - {q(x)}" for x in missing] + lines[end:])
+    say(f"merge    {dst}: adds {len(missing)} command_allowlist entr{'y' if len(missing) == 1 else 'ies'} "
+        f"({'; '.join(missing)}); the rest of the file is untouched")
+    if not dry:
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        shutil.copyfile(dst, dst.with_name(f"{dst.name}.pre-krew-merge-{stamp}"))
+        tmp = dst.with_name(dst.name + ".tmp")
+        tmp.write_text(new, encoding="utf-8")
+        shutil.copymode(dst, tmp)
+        os.replace(tmp, dst)
+    return missing
+
+
+def _crissa_gateway_unit(hh=None) -> str:
+    """The unit that serves her gateway under the topology in force (crew/lib/hermes_topology), never a literal. `hh` is the
+    hermes home being INSTALLED into: its own krew-topology.env says host or units and names the host unit
+    (KREW_GATEWAY_UNIT), so a box whose one gateway is not called hermes-gateway.service gets ITS name in the allowlist."""
+    try:
+        sys.path.insert(0, str(REPO / "crew" / "lib"))
+        import hermes_topology as topo
+        from pathlib import Path as _P
+        home = _P(str(hh)).expanduser() if hh else None
+        return os.environ.get("KREW_CRISSA_GATEWAY_UNIT") or (
+            topo.resolve_host_unit(home) if topo.topology_at(home) == "host" else topo._unit_name("crissa"))
+    except Exception:  # noqa: BLE001
+        return "hermes-gateway.service"
 
 
 def profile_yaml(profile: str, row: dict, values: dict) -> str:
@@ -352,6 +414,8 @@ def write_profiles(hh: Path, endpoint: str, model: str, key_env: str, api_key: s
     values = dict(soul_values(), **(values or {}))
     values.setdefault("hermes_home", str(hh))
     values.setdefault("live_tree", str(REPO))
+    values.setdefault("krew_home", os.path.expanduser(str(kh)) if kh else os.path.expanduser("~/.krew"))
+    values.setdefault("gateway_unit", _crissa_gateway_unit(hh))
     rows = kit_profiles()
     written = []
     for p in ("default",) + CREW:
@@ -367,6 +431,7 @@ def write_profiles(hh: Path, endpoint: str, model: str, key_env: str, api_key: s
                     py.write_text(profile_yaml(p, rows[p], values), encoding="utf-8")
         if dst.exists() and dst not in (replace or set()):
             say(f"kept     {dst} (yours)")
+            merge_kit_additions(dst, p, rows.get(p) or {}, values, say, dry=dry)
             continue
         if dst.exists():
             say(f"config   {p}: {dst} is Hermes's installer's example (made this run); krew's goes over it, the "

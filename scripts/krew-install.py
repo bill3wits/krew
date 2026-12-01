@@ -49,6 +49,7 @@ import krew_install_rails  # noqa: E402  (security rails + Janitor step)
 import krew_install_panel_tiles  # noqa: E402  (krew's tiles in the Crissa Control Panel)
 import krew_install_marry  # noqa: E402  (the Wall's endpoint offer, 2026-10-06)
 import krew_install_init  # noqa: E402  (the guided first install, 2026-10-08)
+import krew_install_brain  # noqa: E402  (brain show|set on an existing install, 2026-11-08)
 import krew_install_homes as H  # noqa: E402  (the homes an install may write, the hermes it may run; 2026-10-30)
 import krew_install_local as LOCAL  # noqa: E402  (memory + search on this machine; 2026-11-01)
 import krew_hermes as KH  # noqa: E402  where Hermes lives
@@ -174,7 +175,7 @@ def write_units(unit_dir: Path, krew_home: Path, python: str, *, force: bool, dr
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="krew-install", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("verb", nargs="?", choices=("init",), help="init = the guided first install")
+    ap.add_argument("verb", nargs="?", choices=("init", "brain", "unmarry"), help="init = the guided first install; brain show|set = the brain on an existing install")
     ap.add_argument("--enable", nargs="?", const="ask", default="",
                     help="init: which loops to enable (comma list, all, or ask); alone: run `hermes plugins enable` per plugin")
     ap.add_argument("--hermes-home", default=os.environ.get("HERMES_HOME") or str(KH.hermes_home()))
@@ -204,6 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     krew_install_rails.add_args(ap)
     krew_install_marry.add_args(ap)
     krew_install_init.add_args(ap)
+    krew_install_brain.add_args(ap)
     a = ap.parse_args(argv)
     hh = Path(os.path.expanduser(a.hermes_home))
     kh = Path(os.path.expanduser(a.krew_home))
@@ -214,6 +216,10 @@ def main(argv: list[str] | None = None) -> int:
     say = print
     if a.verb == "init":
         return krew_install_init.run(a, hh, kh, say)
+    if a.verb == "brain":
+        return krew_install_brain.run(a, hh, kh, say)
+    if a.verb == "unmarry":
+        return krew_install_marry.unmarry(a, hh, say)
     only = {x.strip() for x in a.only.split(",") if x.strip()} or None
 
     installed = []
@@ -324,6 +330,8 @@ def main(argv: list[str] | None = None) -> int:
     rails_ok = krew_install_rails.install(a, hh, kh, place, say)
     krew_install_panel_tiles.install(a, kh, place, say)
     krew_install_marry.marry(a, hh, say)
+    for hook in sorted((REPO / "hooks").glob("*/HOOK.yaml")):          # gateway hooks (crissa-back: wakes her after her own restart)
+        place(hook.parent, hh / "hooks" / hook.parent.name, link=a.link, force=a.force, dry=a.dry_run, say=say)
 
     if a.enable and installed and not a.dry_run and not hermes:
         say(f"enable   not run: {hwhy}")

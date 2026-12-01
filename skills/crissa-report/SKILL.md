@@ -3,7 +3,7 @@ name: crissa-report
 description: Write a finding as a beautiful HTML report on the glass — show_me report.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

@@ -3,7 +3,7 @@ name: krew-loops
 description: "Deliver a SERVICEABLE hub loop or flourish from one anchor still: the written words per loop class, the one picture a buyer gives, the gates every frame (head band, floor of life, ends on the plate, still mouth, identity), automatic retakes inside the price, and the sidecars the painter reads. The Krew's job is a loop that ships, never a prompt."
 version: 0.1.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux, darwin]
 metadata:
   hermes:

@@ -3,7 +3,7 @@ name: krew-skill-builder
 description: Turn a job you keep doing by hand into a skill of your own - draft it, try it once on a real case, install it to yourself, log it and index it.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

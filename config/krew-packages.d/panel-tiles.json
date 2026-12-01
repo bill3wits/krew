@@ -38,7 +38,12 @@
       "kind": "scripts",
       "about": "krew-install's step: places panel/ and writes the manifest when it finds the panel (panel.tiles.dir, $CRISSA_HOME/panel.d, ~/.crissa/panel.d).",
       "files": [
-        "scripts/krew_install_panel_tiles.py"
+        "scripts/krew_install_panel_tiles.py",
+        "crew/scripts/krew-dashboard.py",
+        "crew/units/krew-dashboard.service"
+      ],
+      "local_paths": [
+        "crew/lib"
       ]
     }
   }

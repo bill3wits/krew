@@ -3,7 +3,7 @@ name: scout-team-research
 description: Midnight TV Time revival — per-role improvement research, real sources only.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

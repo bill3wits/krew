@@ -1,0 +1,18 @@
+# krew: the Hermes web dashboard (the kanban board page) for THIS krew's Hermes home. A krew install had none: the Control Panel's
+# Krew tile pointed at the default home's hermes-dashboard.service (port 9119), so the board never opened from a krew-only box
+# (11-09). The port is krew's own, 9129 (one value: scripts/krew_install_panel_tiles.py DASHBOARD_PORT); change both or neither.
+# Local only: the dashboard binds 127.0.0.1.
+[Unit]
+Description=krew dashboard - the Hermes web page (kanban board) for the krew home, :9129
+After=network.target
+
+[Service]
+Type=simple
+Environment=HERMES_HOME=%h/.hermes
+Environment=KREW_HOME=%h/.krew
+ExecStart=/usr/bin/python3 %h/.krew/crew/scripts/krew-crew-run krew-dashboard.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

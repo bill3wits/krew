@@ -3,7 +3,7 @@ name: render-lane
 description: Working a render card. Render open and Comfy on :8188 means draw with image_generate and iterate. Render closed means an order (render-orders.py add) or wait. The render runner only for a job the owner sends to the heavy window. look_compare against the spec. Never run systemctl from a card.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

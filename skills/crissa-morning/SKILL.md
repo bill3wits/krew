@@ -6,7 +6,7 @@ description: >
   sit beside her (sheet / doc-window). Wallpaper does not paint HTML.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

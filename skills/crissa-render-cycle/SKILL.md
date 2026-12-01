@@ -3,7 +3,7 @@ name: crissa-render-cycle
 description: ONLY while the krew is already in Render. "Have the team do a still/clip" in normal mode is skill crissa-marketing - a card for Lila, never ask him to flip Render.
 version: 0.1.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

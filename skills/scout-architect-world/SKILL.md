@@ -3,7 +3,7 @@ name: scout-architect-world
 description: Daily local-AI world note — GitHub, models, Next New Thing, HN, r/LocalLLaMA.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

@@ -5,7 +5,7 @@ description: >-
   code. Use for non-trivial design cards and implementation cards.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux, macos]
 metadata:
   hermes:

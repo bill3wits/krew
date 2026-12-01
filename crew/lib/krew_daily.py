@@ -1186,6 +1186,49 @@ ADAPTERS: list[Callable[[dt.datetime, dt.datetime, Sources], dict]] = [
     a_dream, a_mechanical, a_hermes_tree, a_hooks, a_pipewire, a_announcer, a_code_canary, a_cua_doctor]
 
 
+# --- his own sections (2026-11-08) -------------------------------------------------------------------------------------
+# $KREW_HOME/daily.d/*.py (KREW_DAILY_D names another folder): each file defines `ADAPTERS = [fn, ...]`, every fn the same
+# (now, since, sources) -> slip as the shipped ones, and may `from krew_daily import slip, fact`. The shipped sections are the ones
+# EVERY install can read; a business's own (a store ledger, a nightly drill, its own cache rules) lives in the person's folder or
+# in that business's own repo, never in krew. A file that cannot load, or defines no ADAPTERS, is NAMED as a section of its own
+# ("daily.d/x.py: ...", status unknown/warn) and never costs the page; silence is not fine. Kill KREW_DAILY_LOCAL=0.
+
+def local_dir(env=None) -> Path:
+    e = os.environ if env is None else env
+    return Path(os.path.expanduser(e.get("KREW_DAILY_D") or os.path.join(os.path.expanduser(e.get("KREW_HOME") or "~/.krew"), "daily.d")))
+
+
+def local_adapters(env=None) -> "tuple[list, list[dict]]":
+    """([adapter fns], [slips for files that could not be used])."""
+    e = os.environ if env is None else env
+    if str(e.get("KREW_DAILY_LOCAL", "1")).strip().lower() in ("0", "false", "no", "off"):
+        return [], []
+    d = local_dir(e)
+    fns: list = []
+    bad: list[dict] = []
+    if not d.is_dir():
+        return fns, bad
+    import importlib.util
+    for f in sorted(d.glob("*.py")):
+        name = f"daily.d/{f.name}"
+        try:
+            spec = importlib.util.spec_from_file_location("krew_daily_local_" + f.stem, f)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)                      # noqa: S102 - the person's own file, in the person's own folder
+            got = list(getattr(mod, "ADAPTERS", None) or [])
+        except Exception as ex:  # noqa: BLE001
+            bad.append(slip(name, "unknown", f"{name}: could not load ({type(ex).__name__}: {ex})"[:160],
+                            unverified=[f"{name}: his own section did not load ({type(ex).__name__})"]))
+            continue
+        if not got or not all(callable(g) for g in got):
+            bad.append(slip(name, "warn", f"{name}: defines no ADAPTERS list of functions",
+                            broken=[{"status": "warn", "what": f"{name} adds no section", "evidence": "it must define ADAPTERS = [fn, ...]",
+                                     "since": "today", "owner": "the person who wrote it", "source": name}]))
+            continue
+        fns.extend(got)
+    return fns, bad
+
+
 # --- roll-call ----------------------------------------------------------------
 
 def _unit_show(unit: str, scope: str) -> dict:
@@ -1432,8 +1475,11 @@ def build(now: dt.datetime | None = None, sources: Sources | None = None) -> dic
     s = sources or Sources()
     since, oh = day_bounds(now, s.site)
     slips: dict[str, dict] = {}
-    for fn in ADAPTERS:
-        name = fn.__name__[2:]
+    mine, mine_bad = local_adapters()
+    for sl in mine_bad:
+        slips[sl["routine"]] = sl
+    for fn in list(ADAPTERS) + mine:
+        name = fn.__name__[2:] if fn.__name__.startswith("a_") else fn.__name__
         try:
             sl = fn(now, since, s)
         except Exception as e:  # noqa: BLE001 — one bad source never costs the page

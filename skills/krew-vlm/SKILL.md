@@ -5,7 +5,7 @@ description: >
   renderers and reviewers. A 200 is not success. /krew-vlm
 version: 0.2.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

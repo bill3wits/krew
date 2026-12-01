@@ -114,6 +114,7 @@ the pack's children (`scripts/crissa.py`), reached through the player, listed in
 | `crew/units/krew-dream-reflect.service` | krew dream reflect (re-run the night's dream after the closer) | dream reflect | krew |
 | `crew/units/krew-hindsight.service` | krew Hindsight memory API (pgvector store + local embeddings, loopback) | hindsight (the memory API; system unit on the reference box) | krew, opt-in (krew-install --memory enables it) |
 | `crew/units/krew-memory-db.service` | krew memory store (embedded PostgreSQL + pgvector from pg0, loopback, user space) | postgresql (a system Postgres on the reference box) | krew, opt-in (krew-install --memory enables it) |
+| `crew/units/krew-dashboard.service` | krew dashboard (the Hermes web page, the kanban board, for the krew home; krew's own port 9129) | hermes-dashboard (the default home's, :9119) | krew |
 | `crew/units/krew-hold-sweep.service` | krew board gate + GPU hold sweep | ref-hold-sweep (the board gate + GPU hold sweep) | krew |
 | `crew/units/krew-hold-sweep.timer` | krew board gate every 2 min | ref-hold-sweep (the board gate + GPU hold sweep) | krew |
 | `crew/units/krew-improve-file.service` | krew improve-file: records the idea ledger, files only the team's agreed tier under a quorum, cap 2 | improve-file | krew |

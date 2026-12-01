@@ -209,7 +209,7 @@ def gpu_mode_file(kh: Path) -> Path:
     return Path(os.path.expanduser(tree)) / "krew-gpu-mode"
 
 
-def render_pointer(kh: Path, crew_dst: Path, mode_bin: Path, *, dry: bool, say) -> Path | None:
+def render_pointer(kh: Path, crew_dst: Path, mode_bin: Path, *, dry: bool, say, hh: Path | None = None) -> Path | None:
     """Write <Crissa state home>/krew-render.json when the Wall is installed here (its state home exists); else say
     how. Returns the file written (None when not)."""
     if os.environ.get("KREW_WALL_REFUSED"):           # krew init: a home it was not given (krew_install_homes)
@@ -221,7 +221,14 @@ def render_pointer(kh: Path, crew_dst: Path, mode_bin: Path, *, dry: bool, say) 
         say(f"studio   Crissa not installed (no {zh}): rerun this install once it is, for the Wall's Render studio")
         return None
     body = {"schema": "krew-render/1", "by": "krew", "lib": str(crew_dst / "lib"), "mode_bin": str(mode_bin),
+            "krew_home": str(crew_dst.parent),         # the Control Panel's krew tiles (off files) are judged against this home when its own environment has none
             "gpu_mode_file": str(gpu_mode_file(kh))}
+    # the studio's tooltips come from krew-comfy's recipes.json; the install puts the plugin under <hermes home>/plugins, not ~/.krew/plugins,
+    # so name the file (without it the studio showed 3 bare engines, 11-09)
+    for cand in ((hh / "plugins" / "krew-comfy" / "recipes.json") if hh else None, kh / "plugins" / "krew-comfy" / "recipes.json"):
+        if cand is not None and cand.is_file():
+            body["recipes"] = str(cand)
+            break
     say(f"studio   {out}   (the Wall's Render studio, Mode row and silo flag from krew)")
     if not dry:
         tmp = out.with_name(out.name + ".krew-tmp")
@@ -386,7 +393,7 @@ def main(argv: list[str] | None = None) -> int:
     # 1b. the Wall (Crissa) finds the Render studio, the mode switch and its flag through one pointer in its state
     #     home: <CRISSA_HOME or ~/.crissa>/krew-render.json. Its feed loads render_studio from `lib` when it carries
     #     none, runs `mode_bin` from the Mode row, and reads `gpu_mode_file` for the studio's silo check.
-    render_pointer(kh, dst, mode_bin, dry=dry, say=say)
+    render_pointer(kh, dst, mode_bin, dry=dry, say=say, hh=hh)
     ex = kh / "crew.example.yaml"
     say(f"copy     config/crew.example.yaml -> {ex}")
     if not dry:

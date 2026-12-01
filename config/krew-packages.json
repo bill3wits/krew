@@ -15,6 +15,7 @@
    "numpy",
    "krew_yaml",
    "krew_install_init",
+   "krew_install_brain",
    "crissa_her_screen",
    "krew_comfy",
    "krew_mode_cmd"
@@ -228,6 +229,7 @@
    "files": [
     "README.md",
     "LICENSE",
+    "NOTICE",
     "THIRD-PARTY-NOTICES.md",
     ".gitignore"
    ]

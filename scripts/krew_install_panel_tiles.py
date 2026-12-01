@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -45,6 +46,56 @@ def engines_unused(cfg: dict, env=None) -> str:
     return "the brains are " + ", ".join(sorted(set(urls))) + " (no engine on this machine)"
 
 
+def _hermes_home() -> Path:
+    spec = importlib.util.spec_from_file_location("krew_hermes_h", REPO / "crew" / "lib" / "krew_hermes.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m.hermes_home()
+
+
+DASHBOARD_PORT = 9129          # krew's own dashboard (crew/units/krew-dashboard.service): NOT 9119, which is the default Hermes home's
+
+
+def _env_port(hh: Path) -> int | None:
+    """API_SERVER_PORT of the host gateway: the home's .env, else the crissa profile's."""
+    for f in (hh / ".env", hh / "profiles" / "crissa" / ".env"):
+        try:
+            for line in f.read_text(encoding="utf-8").splitlines():
+                if line.startswith("API_SERVER_PORT="):
+                    return int(line.split("=", 1)[1].strip().strip("\"'"))
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def host_tiles(cfg: dict, kh: Path, hh: Path, say) -> None:
+    """The tiles name THIS krew's units, not the default Hermes home's (11-09, the User saw krew down on the Control Panel): the
+    gateway is the unit the install named (krew-topology.env / KREW_GATEWAY_UNIT) on the port its API server holds, the dashboard is
+    krew-dashboard.service, a per-profile gateway match is dropped under the host topology (one gateway serves every profile), and the
+    janitor tile only when a janitor unit is installed. A value the user set in krew.yaml `panel.tiles` is kept. Kill KREW_TILES_HOST=0."""
+    if str(os.environ.get("KREW_TILES_HOST", "1")).strip().lower() in ("0", "false", "no", "off"):
+        return
+    try:        # loaded by path: crew/lib is not on this script's import path
+        spec = importlib.util.spec_from_file_location("krew_hermes_topology", REPO / "crew" / "lib" / "hermes_topology.py")
+        topo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(topo)
+        unit = topo.resolve_host_unit(hh)
+    except Exception:  # noqa: BLE001
+        return
+    if unit and "gateway" not in cfg:
+        cfg["gateway"] = unit
+        port = _env_port(hh)
+        if port:
+            cfg.setdefault("gateway_port", port)
+        cfg.setdefault("profile_gateways", "")
+        cfg.setdefault("gateway_label", "Host gateway - every profile on one gateway")
+        say(f"Panel:   gateway tile = {unit}" + (f" on :{port}" if port else ""))
+    if "dashboard" not in cfg:
+        cfg["dashboard"], cfg["dashboard_port"], cfg["dashboard_label"] = "krew-dashboard.service", DASHBOARD_PORT, "Krew - dashboard"
+    if "janitor" not in cfg and not (REPO / "crew" / "units" / "krew-janitor.timer").exists():
+        cfg["janitor"] = False
+
+
 def install(a, kh: Path, place, say) -> bool:
     src = REPO / "panel"
     if not src.is_dir():
@@ -59,6 +110,7 @@ def install(a, kh: Path, place, say) -> bool:
         jd = os.path.expanduser(str(T.S.load("paths", path=kh / "janitor.yaml").get("metrics_dir") or ""))
         cfg["janitor_report"] = (os.environ.get("KREW_JANITOR_SNAPSHOT")
                                  or str(Path(jd or kh / "janitor" / "metrics") / "janitor-latest.json"))
+    host_tiles(cfg, kh, Path(os.path.expanduser(getattr(a, "hermes_home", "") or os.environ.get("HERMES_HOME") or str(_hermes_home()))), say)
     no_engines = engines_unused(cfg)
     if no_engines:
         cfg["engines"] = {}

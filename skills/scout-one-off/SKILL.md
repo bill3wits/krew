@@ -3,7 +3,7 @@ name: scout-one-off
 description: One-off look-up from Crissa (team_scout). Write a scratch note. Not the morning cron. Not a kanban card.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

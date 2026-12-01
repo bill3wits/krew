@@ -28,7 +28,40 @@ HERMES_ROOT = KH.hermes_home()
 TOPOLOGY_FILE = HERMES_ROOT / "krew-topology.env"
 HERMES_BIN = os.environ.get("KREW_HERMES_BIN", str(_REAL_HOME / ".local" / "bin" / "hermes"))
 
-HOST_UNIT = "hermes-gateway.service"
+_DEFAULT_HOST_UNIT = "hermes-gateway.service"
+
+
+def _env_file_value(path: Path, key: str) -> str:
+    try:
+        for line in path.read_text().splitlines():
+            k, _, v = line.strip().partition("=")
+            if k.strip() == key:
+                return v.strip().strip("'\"")
+    except OSError:
+        pass
+    return ""
+
+
+def resolve_host_unit(home: Path | None = None) -> str:
+    """THE ONE HOST GATEWAY'S UNIT NAME (the User 2026-11-09, H step 4: the allowlist merge named hermes-crissa-gateway.service
+    on a box whose one gateway is `krew-gateway.service`): `KREW_GATEWAY_UNIT` in the process env, else in
+    <hermes home>/krew-topology.env (`home` = the install's target home, so an installer reads the HOME IT IS WRITING),
+    else the reference name. Explicit, never guessed from what units exist."""
+    named = os.environ.get("KREW_GATEWAY_UNIT", "").strip() or _env_file_value(
+        (home or HERMES_ROOT) / "krew-topology.env", "KREW_GATEWAY_UNIT")
+    if not named:
+        return _DEFAULT_HOST_UNIT
+    return named if named.endswith(".service") else named + ".service"
+
+
+def topology_at(home: Path | None = None) -> str:
+    """`topology()` for a given hermes home (an installer's target): the process env, else that home's krew-topology.env."""
+    raw = (os.environ.get("KREW_GATEWAY_TOPOLOGY") or _env_file_value((home or HERMES_ROOT) / "krew-topology.env",
+                                                                       "KREW_GATEWAY_TOPOLOGY")).lower()
+    return raw if raw in ("units", "host") else "units"
+
+
+HOST_UNIT = resolve_host_unit()
 # The profiles that ran a gateway of their own. Worker-only profiles (bash, vera, judge, scout)
 # never had a unit; under `host` they are served like everyone else.
 UNIT_PROFILES = ("ada", "crissa", "lila", "steward")

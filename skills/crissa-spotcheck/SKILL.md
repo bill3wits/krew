@@ -3,7 +3,7 @@ name: crissa-spotcheck
 description: Spot-check the krew — sample what they shipped, read the judge's verdicts and the improvement round, keep your own account of who has earned trust, and tell the user what you found.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

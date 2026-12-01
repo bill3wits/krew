@@ -3,7 +3,7 @@ name: steward-logs
 description: Daily log anomaly judgment, M&S snapshot, archive already done by script.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

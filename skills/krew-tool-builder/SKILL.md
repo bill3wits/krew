@@ -3,7 +3,7 @@ name: krew-tool-builder
 description: Build a new tool (a script with its JSON schema, as a small plugin) in the tool lab - tested, reviewed by Vera, read by T0 and approved by the owner before any profile gets it.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

@@ -3,7 +3,7 @@ name: krew-reframe
 description: Step up a level before the third try. Write the frame that lets the planner cut a different plan, for any crew member.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux, macos]
 metadata:
   hermes:

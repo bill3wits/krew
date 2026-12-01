@@ -3,7 +3,7 @@ name: render-avatars
 description: Bring a Krew mate to life on the wall from one reference photo — bust shot, scene, hub plates, core loops, slides, flourishes, the talking harvest, intake, and how mouth tiles are chosen (the 19 classes with their shapes). The formula Lila went through on; use it for Bash and every face after.
 version: 0.1.1
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

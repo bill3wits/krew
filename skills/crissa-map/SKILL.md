@@ -3,7 +3,7 @@ name: crissa-map
 description: One lookup — words → the skill to load and the act. Load this when no trigger line fits, then act.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

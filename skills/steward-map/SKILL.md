@@ -3,7 +3,7 @@ name: steward-map
 description: One lookup — M&S / security / architect skill, then act.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

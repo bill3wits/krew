@@ -3,7 +3,7 @@ name: ada-orchestrate
 description: How Ada runs the board — crystal, fan-out, T0, Vera, diagnostics.
 version: 1.8.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

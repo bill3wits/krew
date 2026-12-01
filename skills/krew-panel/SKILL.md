@@ -3,7 +3,7 @@ name: krew-panel
 description: Read the machine from a card — unit lamps, journals, unit scripts, log lanes, security, health. Plus the four safe buttons.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

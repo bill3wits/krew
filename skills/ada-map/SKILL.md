@@ -3,7 +3,7 @@ name: ada-map
 description: One lookup — the skill to load, then act with your board tools. Not a hands child.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

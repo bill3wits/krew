@@ -3,7 +3,7 @@ name: krew-bring-to-life
 description: The render-and-judge loop for a wall loop (submit, wait for the collector, judge with vision) and the mouth-tile intake a take needs. Use on Render / DELETE / Repair cards and on any card that names a take or a loop.
 version: 0.1.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

@@ -5,7 +5,7 @@ description: >
   vision_analyze. Mp4s use Hermes native video_analyze (auxiliary.video).
 version: 0.1.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

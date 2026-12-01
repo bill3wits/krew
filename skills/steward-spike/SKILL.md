@@ -3,7 +3,7 @@ name: steward-spike
 description: Throwaway local-AI bench under spike rails. Never promote.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

@@ -3,7 +3,7 @@ name: crissa-big-push
 description: Big push — Crissa stays the voice, a consultant does the work, Vera reviews.
 version: 0.2.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

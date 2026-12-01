@@ -3,7 +3,7 @@ name: team-eval
 description: Score tonight's research picks for YOUR job (0–3 each, one line why) so the krew can rank them; items that help every role go to the top.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

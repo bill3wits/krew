@@ -3,7 +3,7 @@ name: crissa-list
 description: Crissa's list on the Control Panel. Ask him yes/no, or keep a task with steps. Ada and the crew share the tool.
 version: 1.1.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

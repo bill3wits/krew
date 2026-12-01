@@ -391,7 +391,11 @@
         ]
       },
       "memory_enabled": true,
-      "_doc": "the front door: see docs/CRISSA-KIT.md; her toolsets are the hands belt, the full kit rides the hands child"
+      "_doc": "the front door: see docs/CRISSA-KIT.md; her toolsets are the hands belt, the full kit rides the hands child",
+      "command_allowlist": [
+        "python3 {{krew_home}}/crew/lib/crissa_gw_restart.py go*",
+        "systemd-run --user --unit=crissa-gw-restart-* --collect systemctl --user restart {{gateway_unit}}"
+      ]
     }
   },
   "hooks": {

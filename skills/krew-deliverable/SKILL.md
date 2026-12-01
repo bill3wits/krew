@@ -6,7 +6,7 @@ description: >-
   crystallizing a card, writing a Desktop note, or putting an ask on the glass.
 version: 1.1.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

@@ -3,7 +3,7 @@ name: vera-map
 description: One lookup, then the review skill and the board verbs. sdlc-review is a skill, not a schema.
 version: 1.1.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

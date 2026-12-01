@@ -1,0 +1,4 @@
+name: crissa-back
+description: After a gateway restart Crissa started herself, wake her once (crew/lib/crissa_gw_restart.py back)
+events:
+  - gateway:startup

@@ -3,7 +3,7 @@ name: crissa-cua
 description: Drive web pages in your own browser and native windows on your own screen like an operator — look, act, verify. Never the user's desktop or his Brave.
 version: 2.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

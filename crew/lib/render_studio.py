@@ -190,6 +190,13 @@ def _recipes_file() -> Path:
     env = os.environ.get("KREW_COMFY_RECIPES")
     if env:
         return Path(env)
+    try:   # the install's pointer names the recipes it placed (crew install: render_pointer)
+        zh = Path(os.path.expanduser(os.environ.get("CRISSA_HOME") or "~/.crissa"))
+        named = json.loads((zh / "krew-render.json").read_text(encoding="utf-8")).get("recipes")
+        if named and Path(named).expanduser().is_file():
+            return Path(named).expanduser()
+    except (OSError, ValueError, AttributeError):
+        pass
     live = KH.hermes_home() / "plugins" / "krew-comfy" / "recipes.json"
     # krew's own copy of the plugin (plugins/krew-comfy in the checkout; $KREW_HOME/plugins/krew-comfy when installed)
     pack = Path(__file__).resolve().parents[2] / "plugins" / "krew-comfy" / "recipes.json"

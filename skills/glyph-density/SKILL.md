@@ -3,7 +3,7 @@ name: glyph-density
 description: "Procedural glyph art (+ * # @ on black) for the room screen. CPU only — draws in any occupancy. Tool: team_glyph_art."
 version: 1.1.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

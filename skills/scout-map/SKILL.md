@@ -3,7 +3,7 @@ name: scout-map
 description: One lookup — notes and search. Never a kanban assignee.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

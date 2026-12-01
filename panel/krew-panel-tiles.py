@@ -153,6 +153,27 @@ def _run_status(t: dict) -> str:
     return str(S.krew_home() / "run-status" / f"{svc}.json")
 
 
+def stack_members(t: dict) -> list:
+    """The STACK krew asks the Crissa launcher to bring back, in order, after an All OS Off (G7, 2026-11-08): the brain's engine(s) answering
+    /v1/models with the model listed, then the gateway answering /health. The kit walks them AFTER the snapshot restore (a unit is `active`
+    long before a 27B answers). A machine's own names (his brain unit, his gateway) are the machine's: the kit's stack.local.json overlays by id."""
+    out = []
+    engines = t.get("engines") or {}
+    for i, (name, port) in enumerate(engines.items()):
+        if not port:
+            continue
+        out.append({"id": "brain" if name == "crew" else "brain-" + name, "label": f"the {name} brain (krew-engine@{name})",
+                    "units": [f"krew-engine@{name}.service"], "health": f"http://127.0.0.1:{int(port)}/v1/models", "expect": name,
+                    "order": 10 if name == "crew" else 11, "wait_s": 600, "optional": name != "crew"})
+    if t.get("gateway"):
+        m = {"id": "gateway", "label": "krew's gateway", "units": [t["gateway"]], "after": ["brain"] if any(x["id"] == "brain" for x in out) else [],
+             "order": 20, "wait_s": 120, "optional": False}
+        if t.get("gateway_port"):
+            m["health"] = f"http://127.0.0.1:{int(t['gateway_port'])}/health"
+        out.append(m)
+    return out
+
+
 def manifest(cfg: dict | None = None) -> dict:
     t = settings(cfg)
     tiles = []
@@ -188,8 +209,11 @@ def manifest(cfg: dict | None = None) -> dict:
         sections.append(title)
         tiles += [x for x in modes_tiles(t, title) if x.get("unit") not in tiled or x.get("set")]
     tiles = [{k: v for k, v in x.items() if v is not None} for x in tiles]
-    return {"schema": SCHEMA, "id": ADDON_ID, "title": t.get("title") or "Krew", "by": "krew-panel-tiles",
-            "sections": sections, "tiles": tiles}
+    man = {"schema": SCHEMA, "id": ADDON_ID, "title": t.get("title") or "Krew", "by": "krew-panel-tiles",
+           "sections": sections, "tiles": tiles}
+    if t.get("stack", True):
+        man["stack"] = stack_members(t)
+    return man
 
 
 def _services_module():

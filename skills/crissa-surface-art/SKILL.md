@@ -3,7 +3,7 @@ name: crissa-surface-art
 description: Publish roll ASCII and coffee on VoiceOnly $CRISSA_PLAYER/v1/screen.
 version: 1.4.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

@@ -175,3 +175,30 @@ def test_player_kill_switch(tmp_path):
     subprocess.run([sys.executable, str(SCRIPT), "--hermes-home", str(hh), "--krew-home", str(tmp_path / "k"),
                     "--no-skills", "--only", "krew-board"], capture_output=True, text=True, env=env)
     assert not (hh / ".env").exists()
+
+
+def test_unmarry_takes_the_offer_back_out_and_leaves_the_walls_endpoint(tmp_path):
+    hh, kh, zh = tmp_path / "h", tmp_path / "k", tmp_path / "z"
+    _profile(hh, "crissa", "API_SERVER_ENABLED=true\nAPI_SERVER_KEY=%s\n" % KEY)
+    (zh / "endpoints.d").mkdir(parents=True)
+    (zh / "agent.json").write_text('{"url": "http://x.invalid/v1"}')            # what the Wall uses
+    offer = zh / "endpoints.d" / "hermes-crissa.json"
+    offer.write_text("{}")
+    other = zh / "endpoints.d" / "someone-else.json"
+    other.write_text("{}")
+    r = run(hh, kh, zh, "unmarry", "--dry-run")
+    assert r.returncode == 0 and offer.is_file(), "a dry run removes nothing"
+    r = run(hh, kh, zh, "unmarry")
+    assert r.returncode == 0 and not offer.exists() and other.is_file()
+    assert (zh / "agent.json").read_text() == '{"url": "http://x.invalid/v1"}', "the endpoint the Wall uses is unchanged"
+    again = run(hh, kh, zh, "unmarry")
+    assert again.returncode == 0 and "no offer" in again.stdout
+
+
+def test_unmarry_all_takes_every_hermes_offer(tmp_path):
+    hh, kh, zh = tmp_path / "h", tmp_path / "k", tmp_path / "z"
+    (zh / "endpoints.d").mkdir(parents=True)
+    for n in ("hermes-main.json", "hermes-crissa.json", "mine.json"):
+        (zh / "endpoints.d" / n).write_text("{}")
+    assert run(hh, kh, zh, "unmarry", "--all").returncode == 0
+    assert sorted(p.name for p in (zh / "endpoints.d").iterdir()) == ["mine.json"]

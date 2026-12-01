@@ -3,7 +3,7 @@ name: lila-map
 description: One lookup, then the skill to load and design or research. Not a hands child.
 version: 1.1.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

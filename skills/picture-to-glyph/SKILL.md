@@ -3,7 +3,7 @@ name: picture-to-glyph
 description: "Any picture → wall ASCII. team_wall_photo for a face (crops to it, so it is recognised); img2glyph.py for a piece in the crew's glyph style. Measured ramp table."
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

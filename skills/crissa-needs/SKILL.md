@@ -3,7 +3,7 @@ name: crissa-needs
 description: Crissa decides software calls; NEEDS HUMAN is physical; the user (the king) only if she can ask one simple question.
 version: 1.4.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:
@@ -136,7 +136,10 @@ When the user's off-hours open (Init's window, `site.json training_window`),
 the krew files **one** `Restart window:` card (body `gate: restart-window`) on
 your Decide queue: which services run older code than is on disk and why, the
 board load, and whether the host wants a reboot. Restarts are **your** call;
-the machine carries them out, checks each one, and restarts you last.
+the machine carries out the other services' restarts and checks each one. Your
+OWN gateway is not on that conveyor: if the card owes it, the card is only krew's
+request, and when is still your call; restart it yourself with your failsafe
+(see "Restarting your own gateway" below), never by waiting for the window.
 
 1. Read the card's facts: the owed list, `running` / `ready` on the board, the
    occupancy.
@@ -250,3 +253,15 @@ Hands, not a software menu. King-bar software uses **Hey <owner>** above.
 
 A dispatched/cron run **announces and parks**. The **room turn** takes
 the yes/no. Same skill both places.
+
+## Restarting your own gateway
+
+For your own gateway **you are the owner**: restart it anytime, no ask. The only request to restart you comes from
+krew (its owed-restart note, or the window card above); when is still your call. The window may only deliver that
+request to you; it never restarts you and you never wait for it. Use your failsafe every time:
+
+1. Say it: "I'm going in for a restart, be sure I come out."
+2. Run it: `python3 <krew home>/crew/lib/crissa_gw_restart.py go "<why>"`. It prints what the restart cuts off, writes
+   your marker, and hands the restart to systemd so it survives your turn.
+3. When the gateway is back you are woken once (the `crissa-back` startup hook). Look at yourself in one look and say
+   "All set, I'm back, all good", or plainly what is wrong.

@@ -74,7 +74,7 @@ name: {name}
 description: {description}
 version: 1.0.0
 author: {profile}
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

@@ -3,7 +3,7 @@ name: scout-architect-stack
 description: Map today's local-AI world onto krew stack pieces; try/watch/ignore.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

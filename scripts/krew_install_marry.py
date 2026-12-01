@@ -50,6 +50,7 @@ def add_args(ap) -> None:
                     help="the profile the Wall talks to (default: crissa when that profile exists, else main)")
     ap.add_argument("--crissa-home", default="", help="the Wall's state home (default: $CRISSA_HOME or ~/.crissa)")
     ap.add_argument("--crissa-player", default="", help="the Wall's player (default: $CRISSA_PLAYER or %s)" % PLAYER)
+    ap.add_argument("--all", action="store_true", help="unmarry: remove every hermes-*.json offer, not only one profile's")
     ap.add_argument("--api-server-on", action="store_true",
                     help="marry: turn the gateway's API server on and give the profile its own key where unset "
                          "(init does this)")
@@ -252,6 +253,31 @@ def player_env(hh: Path, url: str, say, *, dry: bool) -> str:
 
 def default_profile(hh: Path) -> str:
     return "crissa" if (hh / "profiles" / "crissa").is_dir() else "main"
+
+
+def unmarry(a, hh: Path, say) -> int:
+    """`krew-install unmarry`: take the offer krew's install wrote back out of the Wall's endpoints.d (the User 2026-11-08: Connect
+    offered "Hermes (crissa)" for a krew that was not there). Removes `hermes-<profile>.json` only, for --marry-profile (default
+    the profile marry would use) or, with --all, every `hermes-*.json`. The endpoint the Wall USES is never touched. 0 always;
+    a missing file is said, not an error."""
+    zh = crissa_home(a)
+    d = zh / "endpoints.d"
+    if getattr(a, "all", False):
+        files = sorted(d.glob("hermes-*.json")) if d.is_dir() else []
+    else:
+        profile = a.marry_profile or default_profile(hh)
+        files = [d / ("hermes-%s.json" % re.sub(r"[^A-Za-z0-9._-]", "-", profile or "main"))]
+    gone = 0
+    for f in files:
+        if not f.is_file():
+            say("unmarry  no offer at %s" % f)
+            continue
+        say("unmarry  %s %s" % ("would remove" if a.dry_run else "removed", f))
+        if not a.dry_run:
+            f.unlink()
+            gone += 1
+    say("         The endpoint the Wall uses is unchanged.")
+    return 0
 
 
 def marry(a, hh: Path, say) -> bool:

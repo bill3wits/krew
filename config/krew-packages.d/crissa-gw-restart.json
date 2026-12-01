@@ -1,0 +1,24 @@
+{
+  "_about": "Crissa restarts her own gateway from her chat (the User 2026-10-24, 2026-11-08): the script with its marker, and the gateway:startup hook that wakes her once when she is back. For her own gateway she is the owner: no restart window, no card; her failsafe is the marker.",
+  "packages": {
+    "crissa-gw-restart": {
+      "kind": "crew",
+      "about": "crew/lib/crissa_gw_restart.py (go | back) and hooks/crissa-back (the gateway:startup hook krew-install places in the Hermes home). The unit name comes from the topology in force; nothing here restarts anything at install.",
+      "files": [
+        "crew/lib/crissa_gw_restart.py",
+        "hooks/crissa-back/HOOK.yaml",
+        "hooks/crissa-back/handler.py"
+      ],
+      "local_paths": [
+        "crew/lib",
+        "window/lib"
+      ]
+    }
+  },
+  "imports": {
+    "test_only": [
+      "crissa_gw_restart",
+      "restart_window"
+    ]
+  }
+}

@@ -316,7 +316,7 @@ def test_the_stt_cli_decodes_a_wav_and_names_the_asr_when_it_is_down(tmp_path):
 def test_the_soul_is_the_reference_soul_line_for_line():
     text = (ROOT / "souls" / "crissa" / "SOUL.md").read_text(encoding="utf-8")
     lines = text.splitlines()
-    assert len(lines) == 88
+    assert len(lines) == 95          # 88 + the three house lines (the User 2026-11-08: voice, the web, her own gateway restart)
     assert lines[0] == "## crissaaffect" and "**Board class**" in text and "{{owner}}" in text and "{{deliverables_dir}}" in text
     assert "krew_docs lookup" in text and "**crissa-auth**" in text and "**crissa-spotcheck**" in text
     for gone in (":8191", ":8099", "/home/", "projects/"):

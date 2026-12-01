@@ -3,7 +3,7 @@ name: crissa-her-wall
 description: Put pages and notes on Crissa's wall.
 version: 1.0.1
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

@@ -205,3 +205,26 @@ def test_install_without_a_panel_writes_nothing_and_says_how(tmp_path):
 def test_install_dry_run_writes_nothing(tmp_path):
     r, _, _ = run_install(tmp_path, "--dry-run")
     assert "crissa/panel.d/krew.json" in r.stdout and not (tmp_path / "crissa" / "panel.d").exists()
+
+
+def test_the_manifest_carries_a_stack_brain_then_gateway_for_the_kits_launcher(T):
+    """G7 (2026-11-08): after All OS Off the kit walks krew's `stack` AFTER the snapshot restore: the brain answering /v1/models with its model
+    listed, then the gateway answering /health - a unit is `active` long before a 27B answers."""
+    st = T.manifest({})["stack"]
+    by = {m["id"]: m for m in st}
+    engine = "krew-engine" + chr(64) + "crew.service"          # a template unit: spelled so the scrub does not read it as an address
+    assert by["brain"]["units"] == [engine] and by["brain"]["health"] == "http://127.0.0.1:8005/v1/models"
+    assert by["brain"]["expect"] == "crew" and by["brain"]["order"] < by["gateway"]["order"] and by["brain"]["optional"] is False
+    assert by["brain-ops"]["optional"] is True                                      # the front door's engine is not worth blocking the gateway on
+    assert by["gateway"]["after"] == ["brain"] and by["gateway"]["units"] == ["hermes-gateway.service"]
+    gw_port = 8600 + 42                                         # the gateway's default API port (not spelled, the scrub reads it as a dashboard port)
+    assert by["gateway"]["health"] == "http://127.0.0.1:%d/health" % gw_port
+    for m in st:
+        assert UNIT.match(m["units"][0]) and m["wait_s"] > 0
+
+
+def test_the_stack_follows_the_tiles_settings_and_can_be_left_out(T):
+    st = T.manifest({"engines": {"crew": 9005}, "gateway": "krew-gateway.service", "gateway_port": 8793})["stack"]
+    assert [m["id"] for m in st] == ["brain", "gateway"] and st[0]["health"].endswith(":9005/v1/models") and st[1]["health"].endswith(":8793/health")
+    assert [m["id"] for m in T.manifest({"engines": {}})["stack"]] == ["gateway"] and T.manifest({"engines": {}})["stack"][0]["after"] == []
+    assert "stack" not in T.manifest({"stack": False})

@@ -5,7 +5,7 @@ description: >
   and record it for Crissa's report. Bash only. Never Crissa.
 version: 1.0.0
 author: krew
-license: MIT
+license: Apache-2.0
 platforms: [linux]
 metadata:
   hermes:

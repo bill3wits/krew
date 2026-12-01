@@ -14,11 +14,14 @@
       "kind": "scripts",
       "about": "krew-install init: Hermes at the pin + patches, the eight profiles with config, the endpoint and key, the services list from discovery (named and approved by the owner), the loops named with --enable.",
       "files": [
-        "scripts/krew_install_init.py"
+        "scripts/krew_install_init.py",
+        "scripts/krew_install_brain.py"
       ],
       "optional_imports": [
         "krew_services",
-        "hermes_env_pins"
+        "hermes_env_pins",
+        "restart_window",
+        "hermes_topology"
       ]
     },
     "patrols": {
