@@ -1,7 +1,7 @@
 # krew skills (feature freeze, 2026-10-22)
 
 Every skill in `skills/`, grouped by the package that ships it (`config/krew-packages.json` and
-`config/krew-packages.d/*.json`; `tests/test_krew_packages.py` fails on a skill outside a package). 51 skills.
+`config/krew-packages.d/*.json`; `tests/test_krew_packages.py` fails on a skill outside a package). 53 skills.
 `scripts/krew-install.py` places them in the Hermes skills folder; `krew-kitting` keeps each profile's index to its
 own allowlist plus krew's skills, and `crew/config/profile-kit.json` names which profile carries which. The one-line
 descriptions are each skill's own frontmatter, first sentence.

@@ -27,7 +27,7 @@ want the agent crew. Everything machine- or person-specific lives in your config
 | `plugins/krew-kitting`, `plugins/krew-skill-preload` | each profile's skill allowlist; skill bodies once per voice session. |
 | `plugins/krew-complete-probe` | a spike probe, enabled on no profile. |
 | `ms/` | M&S: `krew-ms.py` maps this machine (units, endpoints, envs, GPUs, models, Hermes profiles) and writes the nightly report and decisions ledger; upgrades ship off. |
-| `skills/` | 51 skills, from `adversarial-gate` and `krew-reframe` to `krew-loops` (serviceable hub loops from one anchor still); every one, by package, in [docs/SKILLS.md](docs/SKILLS.md). |
+| `skills/` | 53 skills, from `adversarial-gate` and `krew-reframe` to `krew-loops` (serviceable hub loops from one anchor still); every one, by package, in [docs/SKILLS.md](docs/SKILLS.md). |
 | `crew/` | what runs between turns: the board loop and its gates, the hooks, the steward sweep, the keeper, the Daily, the render lane, their unit templates ([crew/README.md](crew/README.md)). |
 | `souls/` | SOUL templates for the crew profiles: `crissa` (front door), `lila` (designer), `ada` (orchestrator), `bash` and `steward` (coders; Steward also runs M&S), `vera` (reviewer), `scout` (researcher), `judge` (one-verb rulings), and `TRUNK.md` (how everyone talks and works). |
 | `patches/` | 17 patches to Hermes Agent at the pinned commit (`config/hermes-pin.json`), applied by `scripts/krew-patch.py`. |
@@ -368,4 +368,4 @@ The Apache License 2.0 (`LICENSE`), with `NOTICE`: if you pass on krew or someth
 Versions 1.0.0 to 1.0.7 were released under the MIT License. Hermes Agent is MIT and is not included here; the patches
 modify it (`THIRD-PARTY-NOTICES.md`).
 
-"Crissa" is a trademark of Rocks Cry Out Labs, LLC (application pending). <!-- wording pending the lawyer -->
+"Crissa" is a trademark of Rocks Cry Out Labs, LLC.
