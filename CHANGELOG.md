@@ -7,7 +7,15 @@ what a person running krew will notice, in plain words. `VERSION` names the rele
 (run by CI on every push) refuses a tree whose `VERSION` has no entry here, a docs page missing from
 `docs/README.md`, or a link in the docs that leads nowhere.
 
-## 1.0.23 (2026-11)
+## 1.0.24 (2026-12-04)
+
+Released with Crissa 1.0.24; installed separately from Crissa.
+
+- The docs are checked on every push: `tests/test_docs_current.py` refuses a `VERSION` with no entry here, a docs
+  page missing from `docs/README.md`, or a link in the docs that leads nowhere.
+- The README has a Documentation section, and says plainly that the Crissa kit does not carry krew.
+
+## 1.0.23 (2026-12-02)
 
 The first public release since 1.0.7; krew's version follows Crissa's.
 
