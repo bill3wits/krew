@@ -36,6 +36,11 @@ want the agent crew. Everything machine- or person-specific lives in your config
 `config/krew-packages.json` lists every file this repository ships; `tests/test_krew_packages.py` fails on any file
 or import outside it.
 
+## Documentation
+
+Every page, with what it is for: [docs/README.md](docs/README.md). What changed in each release:
+[CHANGELOG.md](CHANGELOG.md). The release is named in `VERSION`.
+
 ## The agents
 
 Eight crew profiles and one console, each with a SOUL template in `souls/` (`souls/README.md` has the full roles):
@@ -78,7 +83,7 @@ Everything else is opt-in:
 
 ## Names
 
-krew speaks Crissa's names: the front door's profile is `crissa`, the Wall plugin is `crissa-wall`, the player is `CRISSA_PLAYER` and the Wall's home is `~/.crissa` / `CRISSA_HOME`; krew's own units are `krew-crissa-*`. This repository and the krew inside the Crissa kit are the same files.
+krew speaks Crissa's names: the front door's profile is `crissa`, the Wall plugin is `crissa-wall`, the player is `CRISSA_PLAYER` and the Wall's home is `~/.crissa` / `CRISSA_HOME`; krew's own units are `krew-crissa-*`. The Crissa kit does not carry krew: install it from this repository beside Crissa (her Setup links here).
 
 ## Install
 
@@ -368,4 +373,4 @@ The Apache License 2.0 (`LICENSE`), with `NOTICE`: if you pass on krew or someth
 Versions 1.0.0 to 1.0.7 were released under the MIT License. Hermes Agent is MIT and is not included here; the patches
 modify it (`THIRD-PARTY-NOTICES.md`).
 
-"Crissa" is a trademark of Rocks Cry Out Labs, LLC.
+"Crissa" is a trademark of Rocks Cry Out Labs, LLC (application pending). <!-- wording pending the lawyer -->

@@ -3,9 +3,11 @@
 krew's public releases, newest first. krew is released with the same version number as Crissa.
 
 **How this file is kept.** Each release adds one `## <version> (<date>)` entry at the top before it is cut, saying
-what a person running krew will notice, in plain words. `VERSION` names the release, and `docs/README.md` lists every docs page.
+what a person running krew will notice, in plain words. `VERSION` names the release; `tests/test_docs_current.py`
+(run by CI on every push) refuses a tree whose `VERSION` has no entry here, a docs page missing from
+`docs/README.md`, or a link in the docs that leads nowhere.
 
-## 1.0.23 (2026-12-02)
+## 1.0.23 (2026-11)
 
 The first public release since 1.0.7; krew's version follows Crissa's.
 

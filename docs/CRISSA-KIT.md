@@ -86,9 +86,8 @@ folder as `{{deliverables_dir}}`, the glass and presence named by the Wall's pla
 
 ## Names in the Crissa 1.0 kit (2026-10-22)
 
-The profile stays `crissa` here, and her skills `crissa-*`. The krew archive inside the Crissa 1.0 kit is renamed by
-Crissa's export (`crissa` and `crissa` become `crissa`), so the kit's copy of this page and of her files says
-`crissa`. Nothing she says or shows uses the old name in either.
+The profile stays `crissa` here, and her skills `crissa-*`. The Crissa kit does not carry a copy of krew: krew is
+installed from this repository beside Crissa (her Setup links here). Nothing she says or shows uses an old name.
 
 ## Removed or retired
 

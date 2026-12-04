@@ -2,7 +2,7 @@
   "packages": {
     "public-docs": {
       "kind": "docs",
-      "about": "The release's version and its changelog (2026-11-30). docs/README.md, the docs index, is placed by the docs/*.md glob.",
+      "about": "The release's version and its changelog (2026-11-30). docs/README.md, the docs index, is placed by the docs/*.md glob; tests/test_docs_current.py keeps all three current.",
       "files": ["CHANGELOG.md", "VERSION"]
     }
   }
