@@ -11,7 +11,7 @@ enough, in either order:
   card and archives it (a triage card cannot be completed).
 
 His word only: authors user, dashboard (his UI), human, human - never Crissa, the crew or a machine.
-Every decision is appended to /data/krew-metrics/reboot-intent.jsonl beside the stamp's own lines.
+Every decision is appended to <krew metrics dir>/reboot-intent.jsonl beside the stamp's own lines.
 Kill: KREW_JANITOR_REBOOT_COMMENT=0 (the janitor then behaves as before).
 """
 from __future__ import annotations

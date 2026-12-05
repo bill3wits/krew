@@ -39,7 +39,7 @@ sys.path.insert(0, str(LIB))
 
 import why_before_fix as wbf  # noqa: E402
 
-H = "/home/u/.hermes"
+H = "/srv/u/.hermes"
 LIVE_ENV = f"{H}/installs/i1/environments/g1/venv"
 RETIRED = f"{H}/hermes-agent/venv"
 UPDATE = {"sha": "1dd106c5", "ts": 0.0,
@@ -342,7 +342,7 @@ def test_the_shipped_policy_is_armed_by_cause(tmp_path):
     ("terminal", {"command": "systemctl --user restart crew 2>&1; systemctl --user status crew"}, [("unit", "restart")]),
     ("terminal", {"command": "systemctl --user status crew"}, []),
     ("terminal", {"command": "rm -f ~/.hermes/close-clean.mode"}, [("switch", "write")]),
-    ("write_file", {"path": "/home/u/.config/systemd/user/x.service.d/a.conf", "content": "[Service]"}, [("unit-file", "write")]),
+    ("write_file", {"path": "/srv/u/.config/systemd/user/x.service.d/a.conf", "content": "[Service]"}, [("unit-file", "write")]),
     ("terminal", {"command": "cp /d/security-LATEST.json.bak-t1-preapply /d/security-LATEST.json"}, [("restore", "from-backup")]),
     ("terminal", {"command": "kill -9 2319329"}, [("kill", "kill")]),
 ])

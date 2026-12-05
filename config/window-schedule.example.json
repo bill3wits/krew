@@ -464,7 +464,7 @@
    },
    {
     "routine": "keeper",
-    "file": "/data/ref-memory/keeper/keeper.jsonl",
+    "file": "~/.krew/memory/keeper/keeper.jsonl",
     "every_min": 120,
     "grace_min": 60
    },

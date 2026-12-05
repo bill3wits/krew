@@ -88,7 +88,7 @@ def test_never_the_gateway_comfy_render_a_scope_or_a_zombie(tmp_path):
                [("t_a", 1, 1, NOW - 3000)])
     procs = [
         P(10, sid=1, argv=["python", "hermes", "-p", "ada", "gateway", "run", "--replace"]),
-        P(11, sid=1, argv=["~/.krew/envs/comfyui/bin/python", "/data/comfy/main.py", "--port", "8188"]),
+        P(11, sid=1, argv=["~/.krew/envs/comfyui/bin/python", "/srv/comfy/main.py", "--port", "8188"]),
         P(12, sid=1, argv=["python3", "scripts/render-submit.py", "--card", "t_a"]),
         P(13, sid=1, cg="krew-comfy-1789.scope"),
         P(14, sid=1, cg="session-3.scope"),

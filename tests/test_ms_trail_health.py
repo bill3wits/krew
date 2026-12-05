@@ -2070,7 +2070,7 @@ def test_crash_evidence_captures_first_error_line(tmp_path: Path, monkeypatch):
         def is_file(self): return True
         def read_text(self, errors="replace"): return errlog.read_text()
     real_path = ms.Path
-    monkeypatch.setattr(ms, "Path", lambda s: _FakePath() if s == "/data/hindsight/logs/hindsight-api.err.log" else real_path(s))
+    monkeypatch.setattr(ms, "Path", lambda s: _FakePath() if s == "/srv/hindsight/logs/hindsight-api.err.log" else real_path(s))
     ev = ms._crash_evidence("hindsight.service")
     assert "psycopg" in ev
     assert "NOTIMPLEMENTED" in ev  # the exit-code line must still be there, not instead

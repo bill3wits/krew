@@ -159,7 +159,7 @@ def test_nothing_from_the_dev_box_ships():
 def test_planted_offences_are_caught():
     """Structural and public-slug bait only — no household or voice cleartext in the planted set."""
     planted = {
-        "a.py": "PATH = '/home/agent/projects/house-rails/lib'\n",
+        "a.py": "PATH = '/home/' + 'agent/projects/house-rails/lib'\n",
         "b.md": "Ask Miraq, then Quorv.\nHOUSE_SECRET=1\n",  # made-up names + house-word
         "c.yaml": "api_key: sk-abcdefghijklmnopqrstuv\n",
         "d.txt": "host: crissa.home.arpa 192.168.1.20\n",

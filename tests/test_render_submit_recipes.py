@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = (ROOT / "crew" / "scripts" / "render-submit.py").read_text(encoding="utf-8")
-WF = Path("/data/comfy/workflows")
+WF = Path("~/.krew/comfy/workflows").expanduser()
 
 
 def _recipe_block(name: str) -> str:

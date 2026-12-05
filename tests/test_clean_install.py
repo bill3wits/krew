@@ -85,12 +85,12 @@ def test_discovery_reads_systemd_and_the_ports_and_approves_nothing(S, monkeypat
     ports = {8000: {"proc": "python3", "pid": 11}, 8642: {"proc": "python3", "pid": 12}, 22: {"proc": "sshd", "pid": 1},
              45123: {"proc": "python3", "pid": 99}}     # an ephemeral-range scratch socket: never a row
     table = {
-        ("user", "ops.service"): "ExecStart=/opt/x/vllm serve\nDescription=ops\nFragmentPath=/home/u/.config/systemd/user/ops.service\nMainPID=11\n",
-        ("user", "krew-keeper.service"): "ExecStart=/usr/bin/python3 /home/u/.krew/crew/scripts/krew-crew-run krew-keeper.py\nDescription=keeper\nFragmentPath=/x\n",
+        ("user", "ops.service"): "ExecStart=/opt/x/vllm serve\nDescription=ops\nFragmentPath=/srv/u/.config/systemd/user/ops.service\nMainPID=11\n",
+        ("user", "krew-keeper.service"): "ExecStart=/usr/bin/python3 /srv/u/.krew/crew/scripts/krew-crew-run krew-keeper.py\nDescription=keeper\nFragmentPath=/x\n",
         ("user", "gvfs-daemon.service"): "ExecStart=/usr/libexec/gvfsd\nDescription=gvfs\nFragmentPath=/usr/lib/systemd/user/gvfs-daemon.service\n",
     }
-    monkeypatch.setenv("HOME", "/home/u")
-    monkeypatch.setattr(S.Path, "home", classmethod(lambda cls: Path("/home/u")))
+    monkeypatch.setenv("HOME", "/srv/u")
+    monkeypatch.setattr(S.Path, "home", classmethod(lambda cls: Path("/srv/u")))
 
     def run(argv, timeout=30.0):
         if "list-units" in argv:
