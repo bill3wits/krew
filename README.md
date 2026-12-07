@@ -373,4 +373,4 @@ The Apache License 2.0 (`LICENSE`), with `NOTICE`: if you pass on krew or someth
 Versions 1.0.0 to 1.0.7 were released under the MIT License. Hermes Agent is MIT and is not included here; the patches
 modify it (`THIRD-PARTY-NOTICES.md`).
 
-"Crissa" is a trademark of Rocks Cry Out Labs, LLC (application pending). <!-- wording pending the lawyer -->
+"Crissa" is a trademark of Rocks Cry Out Labs, LLC.
