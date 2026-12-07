@@ -328,8 +328,8 @@ def main(argv: list[str] | None = None) -> int:
         say("search   " + ("ready: SearXNG on this machine" if ok else "NOT ready: " + "; ".join(why)))
         local_ok = local_ok and ok
     rails_ok = krew_install_rails.install(a, hh, kh, place, say)
+    krew_install_marry.marry(a, hh, say)           # first: it chooses the gateway's API port, which the panel tiles name
     krew_install_panel_tiles.install(a, kh, place, say)
-    krew_install_marry.marry(a, hh, say)
     for hook in sorted((REPO / "hooks").glob("*/HOOK.yaml")):          # gateway hooks (crissa-back: wakes her after her own restart)
         place(hook.parent, hh / "hooks" / hook.parent.name, link=a.link, force=a.force, dry=a.dry_run, say=say)
 

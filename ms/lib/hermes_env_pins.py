@@ -35,7 +35,7 @@ GATEWAY_UNIT = "hermes-gateway.service"
 
 _PROBE = r"""
 import json, os, re, sys
-sys.path.insert(0, str(KH.hermes_tree()))
+sys.path.insert(0, sys.argv[2])            # the Hermes tree, passed by live() (this script has no krew modules)
 import hermes_bootstrap  # noqa: F401
 import importlib.metadata as m
 site = next((p for p in sys.path if re.search(r"/installs/[^/]+/environments/[^/]+/venv/lib/python[0-9.]+/site-packages$", p)), "")
@@ -89,7 +89,7 @@ def live(dists: list[str], runner=subprocess.run) -> dict:
         return {"error": "the hermes launcher names no interpreter"}
     env = {k: v for k, v in os.environ.items() if k not in ("HERMES_KANBAN_TASK", "PYTHONPATH", "PYTHONHOME")}
     try:
-        r = runner([py, "-I", "-c", _PROBE, json.dumps(list(dists))], capture_output=True, text=True, timeout=120, env=env)
+        r = runner([py, "-I", "-c", _PROBE, json.dumps(list(dists)), str(KH.hermes_tree())], capture_output=True, text=True, timeout=120, env=env)
         out = json.loads((r.stdout or "").strip().splitlines()[-1])
     except Exception as e:
         return {"error": f"probe: {type(e).__name__}: {str(e)[:160]}"}

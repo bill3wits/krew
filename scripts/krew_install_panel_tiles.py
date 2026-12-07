@@ -31,13 +31,18 @@ def _tiles_module():
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "0.0.0.0")
 
 
-def engines_unused(cfg: dict, env=None) -> str:
-    """'' = tile the engines as before; else why not."""
+def engines_unused(cfg: dict, env=None, wall: bool = False) -> str:
+    """'' = tile the engines as before; else why not. `wall`: a Crissa Wall is here (k26, 2026-12-05): the crew uses HER brain
+    (the owner's ruling: a second brain beside her is never started), so krew's own engines get no tiles and, since the stack
+    members are built from the same table, no stack member either: the Wall's "All OS On" would start krew-engine@ops / @crew
+    beside hers on the one card. Beside a Wall, engines you want tiled are named in krew.yaml panel.tiles.engines."""
     env = os.environ if env is None else env
     if str(env.get("KREW_TILES_ENGINES_BY_BRAIN", "1")).strip().lower() in ("0", "false", "no", "off"):
         return ""
     if "engines" in cfg:
         return ""
+    if wall:
+        return "a Wall is here and the crew uses its brain (no second brain beside her)"
     urls = str(env.get("KREW_BRAIN_URLS") or "").split()
     if not urls:
         return ""
@@ -85,8 +90,8 @@ def host_tiles(cfg: dict, kh: Path, hh: Path, say) -> None:
     if unit and "gateway" not in cfg:
         cfg["gateway"] = unit
         port = _env_port(hh)
-        if port:
-            cfg.setdefault("gateway_port", port)
+        # the port marry chose, else none: never the default Hermes home's 8642 (nothing of krew's answers there)
+        cfg.setdefault("gateway_port", port or 0)
         cfg.setdefault("profile_gateways", "")
         cfg.setdefault("gateway_label", "Host gateway - every profile on one gateway")
         say(f"Panel:   gateway tile = {unit}" + (f" on :{port}" if port else ""))
@@ -110,12 +115,14 @@ def install(a, kh: Path, place, say) -> bool:
         jd = os.path.expanduser(str(T.S.load("paths", path=kh / "janitor.yaml").get("metrics_dir") or ""))
         cfg["janitor_report"] = (os.environ.get("KREW_JANITOR_SNAPSHOT")
                                  or str(Path(jd or kh / "janitor" / "metrics") / "janitor-latest.json"))
+    asked = dict(cfg)
     host_tiles(cfg, kh, Path(os.path.expanduser(getattr(a, "hermes_home", "") or os.environ.get("HERMES_HOME") or str(_hermes_home()))), say)
-    no_engines = engines_unused(cfg)
+    d, why = T.target_dir(cfg)
+    wall = d is not None and d.parent.is_dir() and not os.environ.get("KREW_WALL_REFUSED")
+    no_engines = engines_unused(cfg, wall=wall)
     if no_engines:
         cfg["engines"] = {}
         say(f"Panel:   no engine tiles: {no_engines}")
-    d, why = T.target_dir(cfg)
     if d is None:
         say(f"Panel:   {why}: python3 {kh / 'panel' / 'krew-panel-tiles.py'} write")
         return True
@@ -127,6 +134,11 @@ def install(a, kh: Path, place, say) -> bool:
         say(f"write    {d / T.NAME}   (krew's {len(T.manifest(cfg)['tiles'])} tiles in the Control Panel's bottom section; {why})")
         return True
     r = T.write(cfg)
+    # durable: what the installer chose (not what krew.yaml already said) is kept where `krew-panel-tiles write` reads it
+    chose = {k: v for k, v in cfg.items() if k not in asked and k not in ("janitor_report",)}
+    if "engines" in chose or chose:
+        rp = kh / T.RESOLVED
+        rp.write_text(json.dumps(chose, indent=1) + "\n", encoding="utf-8")
     say(f"Panel:   {r['written']}   (krew's {r['tiles']} tiles in the Control Panel's bottom section; {why}). "
         f"Take them out: python3 {kh / 'panel' / 'krew-panel-tiles.py'} remove")
     knowledge(d.parent, kh, say)

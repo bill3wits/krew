@@ -1,7 +1,7 @@
 # crissa-wall — the Crissa Wall for your agent
 
-krew's plugin. Gives an agent eight tools that drive the avatar on this machine: `wall_state`, `wall_keys`,
-`wall_cue`, `wall_home`, `wall_comms`, `wall_speak`, `wall_ask`, `wall_stop` (toolset `crissa`). Each is one HTTP
+krew's plugin. Gives an agent nine tools that drive the avatar on this machine: `wall_state`, `wall_keys`,
+`wall_cue`, `wall_home`, `wall_comms`, `wall_speak`, `wall_ask`, `wall_stop`, `wall_announce` (toolset `crissa`). Each is one HTTP
 call to the Wall's player (`CRISSA_PLAYER`, default `http://127.0.0.1:8100`) and nothing else: the plugin reads no
 Crissa file. With no player answering, every tool says Crissa is not installed.
 

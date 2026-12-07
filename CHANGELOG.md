@@ -7,19 +7,23 @@ what a person running krew will notice, in plain words. `VERSION` names the rele
 (run by CI on every push) refuses a tree whose `VERSION` has no entry here, a docs page missing from
 `docs/README.md`, or a link in the docs that leads nowhere.
 
-## 1.0.25 (2026-12-04)
+## 1.0.26 (2026-12)
 
-Released with Crissa 1.0.25; installed separately from Crissa.
+krew's version follows Crissa's. This release is the fixes found by marrying krew to a fresh Crissa install.
 
-- Machine paths are gone from krew's source and tests.
-
-## 1.0.24 (2026-12-04)
-
-Released with Crissa 1.0.24; installed separately from Crissa.
-
-- The docs are checked on every push: `tests/test_docs_current.py` refuses a `VERSION` with no entry here, a docs
-  page missing from `docs/README.md`, or a link in the docs that leads nowhere.
-- The README has a Documentation section, and says plainly that the Crissa kit does not carry krew.
+- **Install no longer stops with "NOT done" on the environment check.** The check that reads the Hermes environment's
+  pinned packages failed with a missing-name error in every real install; it is now given the Hermes folder and runs.
+- **The Wall's Control Panel tiles match the machine.** `krew-install.py` now runs its marry step before it writes the
+  panel tiles, so the tiles name the gateway unit and API port it chose and krew's own dashboard (`krew-dashboard.service`,
+  port 9129). It no longer adds engine tiles or stack members beside the agent's own brain. A later hand-run
+  `krew-panel-tiles write` keeps those choices (they are saved in `panel-tiles-resolved.json` in krew's home).
+- **The example config leaves the gateway and dashboard keys to the installer.** They were pinned to Hermes' default
+  units and ports; they are now commented out, to be set only for a gateway or dashboard of your own.
+- **The Wall plugin's verbs match the kit's.** It gains `wall_announce` (a line for the room, queued behind what the
+  agent is saying), finds the player from `CRISSA_PLAYER` or the install's port offset, and checks that a number such as
+  a time limit is a number. A test fails if the plugin's copy and the kit's list drift apart.
+- **About version numbers.** The `VERSION` file and this changelog said 1.0.23 while Crissa and krew 1.0.24 and 1.0.25
+  were released; they did not name those releases.
 
 ## 1.0.23 (2026-11)
 

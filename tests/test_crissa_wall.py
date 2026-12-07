@@ -1,5 +1,5 @@
 """crissa-wall, krew's plugin since 2026-10-06 (the owner's boundary: the Crissa Wall touches krew only through
-the agent endpoint and the Control Panel tiles; Crissa ships no agent-framework plugins). The eight wall_* tools
+the agent endpoint and the Control Panel tiles; Crissa ships no agent-framework plugins). The nine wall_* tools
 reach the Wall only through the player's HTTP routes and say "Crissa not installed" with no player; kill-search
 (the pre_tool_call hook + the tool_execution step) reads krew's settings, never a Crissa file. Every test that
 turns the switch on also fails on any real lookup or outbound connect, so a pass cannot be a lucky network."""
@@ -16,7 +16,7 @@ import pytest
 from conftest import ROOT, load_plugin
 
 PLUG = ROOT / "plugins" / "crissa-wall"
-NAMES = ["wall_state", "wall_keys", "wall_cue", "wall_home", "wall_comms", "wall_speak", "wall_ask", "wall_stop"]
+NAMES = ["wall_state", "wall_keys", "wall_cue", "wall_home", "wall_comms", "wall_speak", "wall_ask", "wall_stop", "wall_announce"]
 
 
 @pytest.fixture
@@ -115,7 +115,7 @@ class Ctx:
 
 # ---- the tools: the player's HTTP routes, nothing else ---------------------------------------------------------
 
-def test_the_eight_tools_register_with_the_hook_and_the_execution_step(wall):
+def test_the_nine_tools_register_with_the_hook_and_the_execution_step(wall):
     ctx = Ctx()
     wall.register(ctx)
     assert list(ctx.tools) == NAMES and {t for t, _, _ in ctx.tools.values()} == {"crissa"}

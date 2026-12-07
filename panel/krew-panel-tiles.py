@@ -127,9 +127,28 @@ KREW_LOOPS = (
 )
 
 
+RESOLVED = "panel-tiles-resolved.json"
+
+
+def resolved_path() -> Path:
+    return S.krew_home() / RESOLVED
+
+
+def _resolved() -> dict:
+    """What krew-install chose for THIS machine (the units and ports it installed, no engine tiles beside a Wall): saved at install so
+    a later hand-run `krew-panel-tiles write` does not fall back to the default Hermes home's values (k26, 2026-12-05)."""
+    try:
+        d = json.loads(resolved_path().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def settings(cfg: dict | None = None) -> dict:
     got = (S.load("panel").get("tiles") if cfg is None else cfg) or {}
     out = dict(DEFAULTS)
+    if cfg is None:                  # krew.yaml outranks the installer's record, which outranks the defaults
+        out.update(_resolved())
     out.update({k: v for k, v in (got if isinstance(got, dict) else {}).items() if v is not None})
     return out
 

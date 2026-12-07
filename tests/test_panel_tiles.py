@@ -188,8 +188,10 @@ def test_install_places_the_tools_and_writes_the_tiles(tmp_path):
     r, hh, kh = run_install(tmp_path)
     f = tmp_path / "crissa" / "panel.d" / "krew.json"
     m = json.loads(f.read_text())
-    assert m["id"] == "krew" and m["tiles"][4]["status"] == str(kh / "janitor" / "metrics" / "janitor-latest.json")
-    assert m["tiles"][3]["status"] == str(kh / "run-status" / "krew-kanban-loop.service.json")
+    # by status path, not by place: the example no longer pins a per-profile gateway match tile (k26), so the places moved up one
+    statuses = [x.get("status") for x in m["tiles"]]
+    assert m["id"] == "krew" and str(kh / "janitor" / "metrics" / "janitor-latest.json") in statuses
+    assert str(kh / "run-status" / "krew-kanban-loop.service.json") in statuses
     assert os.access(kh / "panel" / "krew-panel-tiles.py", os.X_OK) and (kh / "panel" / "krew_settings.py").is_file()
     assert (hh / "plugins" / "krew-panel" / "plugin.yaml").is_file() and (hh / "skills" / "krew-panel" / "SKILL.md").is_file()
     assert "Control Panel's bottom section" in r.stdout and "krew-panel-tiles.py remove" in r.stdout

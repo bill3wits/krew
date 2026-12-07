@@ -108,15 +108,17 @@ panel:                               # krew-panel (the panel_* tools) and krew's
     dir: ""                          # the panel's add-on folder; "" = $CRISSA_HOME/panel.d, else ~/.crissa/panel.d
                                      # ref: dir: ~/.hermes/panel.d   (the reference install's Crissa state home)
     title: Krew                      # the add-on's name on the panel
-    gateway: hermes-gateway.service  # the host gateway (every profile on one gateway): a full tile with its keys
-    gateway_port: 8642
-    gateway_label: "Host gateway - every profile on one gateway"
+    # LEFT UNSET ON PURPOSE (k26): krew-install writes the units and ports it installed: the gateway unit and the API port the
+    # marry step chose, and krew-dashboard.service on :9129. Pin one here only for a gateway or dashboard of your own.
+    # gateway: hermes-gateway.service  # the host gateway (every profile on one gateway): a full tile with its keys
+    # gateway_port: 8642
+    # gateway_label: "Host gateway - every profile on one gateway"
                                      # ref: gateway_label: "Host gateway - every profile (Crissa, Ada, Steward, Lila) on one gateway"
-    profile_gateways: "hermes-*-gateway.service"   # every per-profile gateway on the machine; a masked one shows parked
+    # profile_gateways: "hermes-*-gateway.service"   # every per-profile gateway on the machine; a masked one shows parked
     profile_label: "{unit} - one profile's gateway"
-    dashboard: hermes-dashboard.service
-    dashboard_port: 9119
-    dashboard_label: "Hermes - dashboard"
+    # dashboard: hermes-dashboard.service
+    # dashboard_port: 9119
+    # dashboard_label: "Hermes - dashboard"
     dashboard_url: ""                # its page (the panel's Open key); "" = http://127.0.0.1:<dashboard_port>/
     kanban: krew-kanban-loop.timer   # crew/kanban: a report tile for the loop's last run + its timer (Run now; the
                                      #   journal pages timer + loop); "" = no tile
