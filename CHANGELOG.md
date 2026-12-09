@@ -7,7 +7,7 @@ what a person running krew will notice, in plain words. `VERSION` names the rele
 (run by CI on every push) refuses a tree whose `VERSION` has no entry here, a docs page missing from
 `docs/README.md`, or a link in the docs that leads nowhere.
 
-## 1.0.27 (2026-12)
+## 1.0.27 (2026-12-09)
 
 krew's version follows Crissa's.
 
