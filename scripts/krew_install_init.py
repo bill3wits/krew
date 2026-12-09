@@ -745,6 +745,56 @@ def services(kh: Path, say, *, dry: bool, yes: bool, tty: bool) -> int:
     return len(kept)
 
 
+def enable_plugins(text: str, names: list[str]) -> str:
+    """`names` added to the config's top-level plugins.enabled list, keeping every other line and comment as it is.
+
+    A FRESH Hermes config (the pin's own defaults) already has a top-level `plugins:` holding only its timeouts:
+    Hermes leaves `enabled` out on purpose. Appending a second `plugins:` block there made a duplicate key: Hermes
+    said "formatting error ... running on your last good settings" and none of krew's plugins were on (the 12-05
+    gate on a fresh Hermes). So: an existing `enabled:` list gets the names under it (a flow list
+    `[a, b]` is rewritten as a block list); an existing `plugins:` without `enabled:` gets the list as its first key;
+    only a config with no `plugins:` at all gets a new block. Pure."""
+    names = [str(n) for n in names if str(n)]
+    if not names:
+        return text
+    lines = text.splitlines(keepends=True)
+    top = next((i for i, l in enumerate(lines) if re.match(r"^plugins:\s*(#.*)?$", l.rstrip("\n"))), None)
+    if top is None:
+        return text.rstrip("\n") + "\nplugins:\n  enabled:\n" + "".join("    - %s\n" % n for n in names)
+    end = len(lines)                                   # the block runs to the next line at column 0
+    for j in range(top + 1, len(lines)):
+        l = lines[j]
+        if l.strip() and not l.startswith((" ", "\t")) and not l.lstrip().startswith("#"):
+            end = j
+            break
+    child = next((re.match(r"^(\s+)\S", lines[j]).group(1) for j in range(top + 1, end)
+                  if re.match(r"^(\s+)\S", lines[j]) and not lines[j].lstrip().startswith("#")), "  ")
+    for j in range(top + 1, end):
+        m = re.match(r"^(\s+)enabled:\s*(.*?)\s*$", lines[j].rstrip("\n"))
+        if not m or m.group(1) != child:
+            continue
+        rest = m.group(2)
+        item = child + "  - %s\n"
+        if rest.startswith("["):                       # a flow list: its items move into a block list
+            have = [x.strip().strip("'\"") for x in rest.strip("[]").split(",") if x.strip()]
+            lines[j] = child + "enabled:\n" + "".join(item % x for x in have + [n for n in names if n not in have])
+            return "".join(lines)
+        k = j + 1                                      # after the list's last item
+        while k < end and (re.match(r"^\s*-\s", lines[k]) or not lines[k].strip()):
+            k += 1
+        while k > j + 1 and not lines[k - 1].strip():
+            k -= 1
+        lead = re.match(r"^(\s*)-", lines[j + 1]).group(1) if j + 1 < end and re.match(r"^\s*-", lines[j + 1]) else child + "  "
+        if not lines[k - 1].endswith("\n"):
+            lines[k - 1] += "\n"
+        lines[k:k] = ["%s- %s\n" % (lead, n) for n in names]
+        if rest and not rest.startswith("#"):          # `enabled: something` that is not a list: leave the file alone
+            return text
+        return "".join(lines)
+    lines[top + 1:top + 1] = [child + "enabled:\n"] + [child + "  - %s\n" % n for n in names]
+    return "".join(lines)
+
+
 def plugins_and_gateway(hh: Path, say, *, dry: bool, unit_dir: Path | None = None) -> list[str]:
     """What krew's own pin check wants of a fresh install and nothing wrote (the owner 2026-10-08, a real init into a
     scratch home): each profile's plugins from profile-kit.json ENABLED in its config.yaml and linked under
@@ -767,11 +817,7 @@ def plugins_and_gateway(hh: Path, say, *, dry: bool, unit_dir: Path | None = Non
         text = cfg.read_text(encoding="utf-8")
         missing = [n for n in names if not re.search(r"^\s+- %s\s*$" % re.escape(n), text, re.M)]
         if missing:
-            if re.search(r"^plugins:\s*\n\s+enabled:\s*\n", text, re.M):
-                text = re.sub(r"^(plugins:\s*\n\s+enabled:\s*\n)", lambda m: m.group(1) + "".join("    - %s\n" % n for n in missing),
-                              text, count=1, flags=re.M)
-            else:
-                text = text.rstrip("\n") + "\nplugins:\n  enabled:\n" + "".join("    - %s\n" % n for n in missing)
+            text = enable_plugins(text, missing)
             say(f"plugins  {prof}: enabled {', '.join(missing)}")
             done.append(f"{prof}:{','.join(missing)}")
         if prof == "crissa" and "krew_preload:" not in text:

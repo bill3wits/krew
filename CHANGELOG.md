@@ -7,6 +7,15 @@ what a person running krew will notice, in plain words. `VERSION` names the rele
 (run by CI on every push) refuses a tree whose `VERSION` has no entry here, a docs page missing from
 `docs/README.md`, or a link in the docs that leads nowhere.
 
+## 1.0.27 (2026-12)
+
+krew's version follows Crissa's.
+
+- **Install on a fresh Hermes no longer leaves krew's plugins off.** A new Hermes config already has a `plugins:`
+  section that holds only its timeouts. `krew-install.py init` added a second `plugins:` section at the end of the
+  file; Hermes read that as a formatting error, ran on its default settings and loaded none of krew's plugins. Init now
+  puts the list under the one `plugins:` section and keeps every other line and comment as it was.
+
 ## 1.0.26 (2026-12-07)
 
 krew's version follows Crissa's. This release is the fixes found by marrying krew to a fresh Crissa install.
