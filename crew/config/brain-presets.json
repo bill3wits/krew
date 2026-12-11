@@ -1,6 +1,6 @@
 {
   "schema": "krew-brains/1",
-  "_about": "The crew's two brains as named presets (the User 2026-10-10). `krew-install.py init --brains <preset>` writes them: Crissa (the front door) on `ops`, every other profile (the default profile's dispatcher, Ada and her decomposer, the workers) on `crew`. --endpoint / --model lay one custom endpoint over both brains. No placeholder model: tests/test_brain_presets.py holds every preset to real names. Keys are the user's, given at install (--api-key, or the preset's key variable in the environment), kept only in $HERMES_HOME/.env.",
+  "_about": "The crew's two brains as named presets (the User 2026-10-10). `krew-install.py init --brains <preset>` writes them: Crissa (the front door) on `ops`, every other profile (the default profile's dispatcher, Ada and her decomposer, the workers) on `crew`. --endpoint / --model lay one custom endpoint over both brains. No placeholder model: tests/test_brain_presets.py holds every preset to real names. Keys are the user's, given at install (--api-key, or the preset's key variable in the environment), kept only in $HERMES_HOME/.env. The engines preset's ops also names forwarder_base_url: the kit's small forwarder in front of Ops for the pack's own work (the kit starts it only when a pack is installed; Priority Speech holds that work while the avatar speaks). A profile on the crew brain gets fallback_model = [ops through the forwarder, ops direct] and agent.api_max_retries 1, so a Crew brain that is not loaded steps down to Ops at once.",
   "default": "engines",
   "presets": {
     "engines": {
@@ -8,7 +8,8 @@
       "ops": {
         "base_url": "http://127.0.0.1:8000/v1",
         "model": "ops",
-        "key_env": ""
+        "key_env": "",
+        "forwarder_base_url": "http://127.0.0.1:8001/v1"
       },
       "crew": {
         "base_url": "http://127.0.0.1:8005/v1",

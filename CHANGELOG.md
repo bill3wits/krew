@@ -7,7 +7,27 @@ what a person running krew will notice, in plain words. `VERSION` names the rele
 (run by CI on every push) refuses a tree whose `VERSION` has no entry here, a docs page missing from
 `docs/README.md`, or a link in the docs that leads nowhere.
 
-## 1.0.27 (2026-12-09)
+## 1.0.28 (2026-12)
+
+krew's version follows Crissa's.
+
+- **Crew first, Ops behind it.** Every profile that does work now carries a fallback: when krew's own brain (Crew) is
+  not loaded, the work goes to the brain Crissa is using (Ops), first through the kit's small hop, so Priority Speech
+  can hold it while the agent speaks, then direct. The front-door profile uses Ops. A profile kept from an earlier
+  install takes the fallback when `krew-install.py init` is run again. This is proved with stand-in servers; it has
+  not yet been run with a real team on a real card.
+- **The pack says what it needs.** The panel manifest names the graphics card krew's own brain needs and where that
+  brain is, so Crissa's Control Panel can decide on the press whether Crew fits or the pack shares Ops.
+- **`install.sh` at the top of the repository** runs the installer (`scripts/krew-install.py`, `init` by default), for
+  the Crissa kit's pack Download.
+- **The pack's documents are found after an install.** The knowledge entry pointed at the folder the pack was unpacked
+  in; it now points at a copy of the docs and skills in krew's own home.
+- **The daily report's disk row** reads `KREW_DATA_MOUNT` or krew's own home, not a fixed `/data`.
+- **The manifest names the voices krew's members speak with,** so the kit's voice-prints routine records them.
+- **For people who push:** the pre-push hook reads only the commits the remote lacks, so a new tag on public history
+  passes.
+
+## 1.0.27 (2026-12)
 
 krew's version follows Crissa's.
 

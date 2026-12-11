@@ -19,6 +19,15 @@ time.tzset()
 ROOT = Path(__file__).resolve().parents[1]
 PLUGINS = ROOT / "plugins"
 
+# A TEST FILE RUN ALONE finds the modules it imports (b28 lander 3): eleven files (clean_install, cron_streak, discover_own_uid,
+# hands_confirm, kanban_kpis, kanban_liveness, kanban_show_slim, prompt_weight, rails_test_sandbox, team_board_sign_as_self,
+# topology_own_lib) failed with "No module named ..." unless another test had put these folders on sys.path first (CI runs the
+# whole directory). APPENDED, so a test that inserts its own folder at the front still wins.
+for _d in ("crew/lib", "rails", "janitor"):
+    _p = str(ROOT / _d)
+    if _p not in sys.path:
+        sys.path.append(_p)
+
 # The user's REAL hermes launchers, found from the passwd home (a test may change HOME and HERMES_HOME, never
 # this). hermes's bootstrap, imported under a scratch HERMES_HOME, rewrites them to exec the scratch home's
 # Python, and every later `hermes` dies when that scratch folder goes (2026-10-10: a full krew run did this).

@@ -80,6 +80,10 @@ ALLOW = (
     ("tests/test_pack_drift.py", '"api_key": "sk-local-decomposer"',
      "the reference install's own decomposer placeholder, kept as it is on purpose (never a key: a local server with no "
      "auth); the lifted pack-drift test classifies that exact config"),
+    ("panel/krew-panel-tiles.py", '"krew-engine@crew.service"',
+     "a systemd template instance name (unit@instance.service), not an address: the pack's own brain unit"),
+    ("tests/test_panel_tiles.py", "krew-engine@crew.service",
+     "the same systemd instance unit name, asserted by the test of the panel manifest"),
     ("tests/test_scrub.py", None, "this file holds the structural patterns and name hashes"),
     *((f"crew/hindsight/plugin/hindsight/{f}", "192.168.1.10",
        "the vendored Hindsight plugin's own example of a remote Hindsight host (upstream's text, held to its pinned "

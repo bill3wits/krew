@@ -45,6 +45,9 @@ fi
 . "$KREW_ROOT/engines/vllm-env.sh"
 export VLLM_CACHE_ROOT="${VLLM_CACHE_ROOT:-$HOME/.cache/vllm/$NAME}"
 
+if [ "$NAME" = "crew" ] && [ -z "${CREW_MODEL:-}" ]; then
+  echo "Crew has no model chosen. Pick one on the Control Panel's Core tab." >&2; exit 2
+fi
 MODEL="$(v MODEL "$HF_HOME/hub-local/Qwen3.8-27B-NVFP4-unsloth")"
 CHAT_TEMPLATE="$(v CHAT_TEMPLATE "$KREW_ROOT/engines/chat-templates/qwen3.8-froggeric-v22.1.jinja")"
 TEMPLATE_KWARGS="$(v TEMPLATE_KWARGS '{"enable_thinking":true,"preserve_thinking":true}')"

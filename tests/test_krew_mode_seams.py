@@ -26,7 +26,8 @@ def _home(tmp_path, *, yaml: str = "", services: list | None = None) -> dict:
     if yaml:
         (kh / "krew.yaml").write_text(yaml, encoding="utf-8")
     env = {"KREW_HOME": str(kh), "KREW_CONFIG": str(kh / "krew.yaml"), "KREW_SERVICES": str(kh / "services.json"),
-           "KREW_HERMES": "", "KREW_TRAIN_HOLD": "", "KREW_GPU_MODE_FILE": ""}
+           "KREW_HERMES": "", "KREW_TRAIN_HOLD": "", "KREW_GPU_MODE_FILE": "",
+           "HERMES_HOME": ""}      # k28: a shell that has HERMES_HOME set must not move the passwd-home default under test
     if services is not None:
         (kh / "services.json").write_text(json.dumps({"schema": "krew-services/v1", "services": services}))
     return env

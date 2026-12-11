@@ -225,13 +225,14 @@
   },
   "docs": {
    "kind": "docs",
-   "about": "Readme, licence, notices.",
+   "about": "Readme, licence, notices, and install.sh (the one guided install step as a script, for the Crissa kit's pack Download).",
    "files": [
     "README.md",
     "LICENSE",
     "NOTICE",
     "THIRD-PARTY-NOTICES.md",
-    ".gitignore"
+    ".gitignore",
+    "install.sh"
    ]
   },
   "tests": {

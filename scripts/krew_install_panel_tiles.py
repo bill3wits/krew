@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -116,7 +117,8 @@ def install(a, kh: Path, place, say) -> bool:
         cfg["janitor_report"] = (os.environ.get("KREW_JANITOR_SNAPSHOT")
                                  or str(Path(jd or kh / "janitor" / "metrics") / "janitor-latest.json"))
     asked = dict(cfg)
-    host_tiles(cfg, kh, Path(os.path.expanduser(getattr(a, "hermes_home", "") or os.environ.get("HERMES_HOME") or str(_hermes_home()))), say)
+    hh = Path(os.path.expanduser(getattr(a, "hermes_home", "") or os.environ.get("HERMES_HOME") or str(_hermes_home())))
+    host_tiles(cfg, kh, hh, say)
     d, why = T.target_dir(cfg)
     wall = d is not None and d.parent.is_dir() and not os.environ.get("KREW_WALL_REFUSED")
     no_engines = engines_unused(cfg, wall=wall)
@@ -141,21 +143,35 @@ def install(a, kh: Path, place, say) -> bool:
         rp.write_text(json.dumps(chose, indent=1) + "\n", encoding="utf-8")
     say(f"Panel:   {r['written']}   (krew's {r['tiles']} tiles in the Control Panel's bottom section; {why}). "
         f"Take them out: python3 {kh / 'panel' / 'krew-panel-tiles.py'} remove")
-    knowledge(d.parent, kh, say)
+    knowledge(d.parent, kh, say, hermes_home=hh)
     return True
 
 
 KNOWLEDGE_MODEL = "intfloat/multilingual-e5-small"     # crew/local-services.json `embedding.repo`
 
 
-def knowledge(state: Path, kh: Path, say) -> Path:
+def knowledge(state: Path, kh: Path, say, hermes_home: Path | None = None) -> Path:
     """<Crissa state home>/knowledge.d/krew.json (the kit's knowledge index, 2026-11-01): krew's docs, its shipped
     skills and what the krew builds ($KREW_HOME/built), plus krew's own docs index, so Crissa can explain any of
     them. `krew-panel-tiles.py remove` takes it out with the tiles."""
     f = state / "knowledge.d" / "krew.json"
+    # The docs and skills are COPIED into Krew's own home: the folder the installer ran from may be a temporary one
+    # (a download unpacked for the run), and an entry pointing into it dies with it. A second install replaces the copy.
+    lasting = {}
+    for name in ("docs", "skills"):
+        src, dst = REPO / name, kh / "knowledge-src" / name
+        if src.is_dir():
+            if dst.exists():
+                shutil.rmtree(dst)
+            shutil.copytree(src, dst)
+            lasting[name] = str(dst)
+        else:
+            lasting[name] = str(src)
     body = {"id": "krew", "title": "Krew",
-            "folders": {"docs": str(REPO / "docs"), "skills": str(REPO / "skills"), "built": str(kh / "built")},
+            "folders": {"docs": lasting["docs"], "skills": lasting["skills"], "built": str(kh / "built")},
             "index_db": str(kh / "docs-index" / "index.db"), "model": KNOWLEDGE_MODEL}
+    if hermes_home is not None:
+        body["pack_home"] = str(hermes_home)      # where this pack's profile configs live (the kit reads them to say if Ops is the backup)
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8")

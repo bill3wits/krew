@@ -92,6 +92,7 @@ def resolve_brains(preset: str = "", endpoint: str = "", model: str = "", path: 
         b = dict(presets[name][brain])
         if endpoint:
             b["base_url"] = endpoint
+            b.pop("forwarder_base_url", None)     # one custom endpoint: no local forwarder in front of it
         if model:
             b["model"] = model
         out[brain] = b
@@ -403,6 +404,85 @@ def write_pack(kh: Path, profile: str, cfg: Path, say, *, dry: bool) -> None:
         dst.write_text(cfg.read_text(encoding="utf-8"), encoding="utf-8")
 
 
+# --- the chain: a Crew brain that is not loaded steps down to Ops at once (b28 R1) -------------------------------------
+RETRIES = 1                        # agent.api_max_retries: one refusal and the next entry of the chain is tried
+
+
+def brain_chain(brains: dict | None) -> list:
+    """The fallback entries for a profile on the crew brain: Ops through the forwarder (when the preset names one),
+    then Ops direct. Empty when the two brains are one endpoint (a custom endpoint, the hosted presets): a fallback
+    equal to its primary is refused by krew-pin-check. Ports and names come from crew/config/brain-presets.json."""
+    if not brains:
+        return []
+    ops, crew = brains.get("ops") or {}, brains.get("crew") or {}
+    if not ops.get("base_url") or ops.get("base_url") == crew.get("base_url"):
+        return []
+    chain = []
+    if ops.get("forwarder_base_url"):
+        chain.append({"base_url": ops["forwarder_base_url"], "model": ops["model"]})
+    chain.append({"base_url": ops["base_url"], "model": ops["model"]})
+    return chain
+
+
+def chain_text(chain: list) -> str:
+    out = ["fallback_model:   # Crew first; if it is not loaded, Ops (through the forwarder, then direct)"]
+    for e in chain:
+        out += ["  - provider: custom", f"    model: {_scalar(e['model'])}", f"    base_url: {e['base_url']}"]
+    return "\n".join(out) + "\n"
+
+
+def add_chain(text: str, chain: list, retries: int = RETRIES) -> str:
+    """`text` with the fallback chain and agent.api_max_retries added where the person has not set them. Nothing else
+    of the file is touched. A root `fallback_model` or an `api_max_retries` of the person's own is kept."""
+    if not chain:
+        return text
+    block = re.search(r"^agent:[ \t]*(#.*)?\n((?:[ \t]+.*\n|[ \t]*\n)*)", text, re.M)
+    if block:
+        if not re.search(r"^[ \t]+api_max_retries\s*:", block.group(2), re.M):
+            at = block.end(0) - len(block.group(2))
+            text = text[:at] + f"  api_max_retries: {retries}\n" + text[at:]
+    elif not re.search(r"^agent:", text, re.M):
+        text = text.rstrip("\n") + f"\nagent:\n  api_max_retries: {retries}\n"
+    if not re.search(r"^fallback_model\s*:", text, re.M):
+        text = text.rstrip("\n") + "\n\n" + chain_text(chain)
+    return text
+
+
+def _model_base_url(text: str) -> str:
+    m = re.search(r"^  base_url: (\S+)", text, re.M)
+    return m.group(1) if m else ""
+
+
+def merge_brain_chain(dst: Path, profile: str, brains: dict | None, say, *, dry: bool) -> bool:
+    """A KEPT profile config (the person's own) takes the chain and nothing else, and only while its model line is still
+    the installer's own crew brain (a person's own endpoint is theirs). The front door written on the crew brain by an
+    older install is put on Ops, the same rule as a fresh install (crew/config/brain-presets.json), only when its line is
+    exactly the crew brain's. A backup `<name>.pre-krew-chain-<stamp>` is kept. True when the file changed."""
+    if not brains or not dst.is_file():
+        return False
+    text = dst.read_text(encoding="utf-8")
+    crew_url, ops = brains["crew"].get("base_url", ""), brains.get("ops") or {}
+    new = text
+    if brain_of(profile) == "ops":
+        if crew_url != ops.get("base_url") and _model_base_url(text) == crew_url:
+            new = re.sub(r"^(  base_url: )\S+", lambda m: m.group(1) + ops["base_url"], new, count=1, flags=re.M)
+            new = re.sub(r"^(  default: )\S+", lambda m: m.group(1) + ops["model"], new, count=1, flags=re.M)
+    elif _model_base_url(text) == crew_url:
+        new = add_chain(text, brain_chain(brains))
+    if new == text:
+        return False
+    say(f"chain    {dst}: " + ("the front door goes on Ops" if brain_of(profile) == "ops" else "adds the fallback chain (Ops)")
+        + "; the rest of the file is untouched")
+    if not dry:
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        shutil.copyfile(dst, dst.with_name(f"{dst.name}.pre-krew-chain-{stamp}"))
+        tmp = dst.with_name(dst.name + ".tmp")
+        tmp.write_text(new, encoding="utf-8")
+        shutil.copymode(dst, tmp)
+        os.replace(tmp, dst)
+    return True
+
+
 def write_profiles(hh: Path, endpoint: str, model: str, key_env: str, api_key: str, say, *, dry: bool,
                    values: dict | None = None, docker: bool | None = None, brains: dict | None = None,
                    replace: set | None = None, kh: Path | None = None) -> list:
@@ -432,6 +512,10 @@ def write_profiles(hh: Path, endpoint: str, model: str, key_env: str, api_key: s
         if dst.exists() and dst not in (replace or set()):
             say(f"kept     {dst} (yours)")
             merge_kit_additions(dst, p, rows.get(p) or {}, values, say, dry=dry)
+            merge_brain_chain(dst, p, brains, say, dry=dry)
+            if kh is not None:
+                pk = pack_dir(kh) / ("BRIDGE-config.yaml" if p == "default" else f"{p}/config.yaml")
+                merge_brain_chain(pk, p, brains, say, dry=dry)
             continue
         if dst.exists():
             say(f"config   {p}: {dst} is Hermes's installer's example (made this run); krew's goes over it, the "
@@ -447,8 +531,11 @@ def write_profiles(hh: Path, endpoint: str, model: str, key_env: str, api_key: s
         if not dry:
             dst.parent.mkdir(parents=True, exist_ok=True)
             b = (brains or {}).get(brain_of(p)) or {}
-            dst.write_text(profile_config(template, p, b.get("base_url") or endpoint, b.get("model") or model, key_env,
-                                          api_key=bool(api_key), values=values, docker=docker), encoding="utf-8")
+            body = profile_config(template, p, b.get("base_url") or endpoint, b.get("model") or model, key_env,
+                                  api_key=bool(api_key), values=values, docker=docker)
+            if brain_of(p) == "crew":
+                body = add_chain(body, brain_chain(brains))
+            dst.write_text(body, encoding="utf-8")
         if kh is not None:
             write_pack(kh, p, dst, say, dry=dry)
         if p == "crissa":

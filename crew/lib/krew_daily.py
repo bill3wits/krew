@@ -92,6 +92,14 @@ HEALTH_UNITS = _load_health_units()
 PROBE_OF = {"kanban-loop": "board"}      # whose purpose an adapter's effect probe speaks for
 
 
+def _data_mount() -> Path:
+    """The disk the daily report's disk row reads: KREW_DATA_MOUNT, else Krew's own home (KREW_HOME, ~/.krew), else the
+    user's home folder when that folder does not exist yet. No machine's mount point is built in."""
+    raw = os.environ.get("KREW_DATA_MOUNT") or os.environ.get("KREW_HOME") or "~/.krew"
+    p = Path(os.path.expanduser(raw))
+    return p if p.exists() else Path.home()
+
+
 @dataclass
 class Sources:
     inbox: Path = Path(os.path.expanduser(os.environ.get("KREW_DELIVERABLES") or "~/Desktop/krew-deliverables"))
@@ -112,7 +120,7 @@ class Sources:
     reboot_flag: Path = Path("/var/run/reboot-required")
     announce_dump: Path = KH.hermes_home() / "krew-announce-dump.jsonl"
     announce_card: Path = KH.hermes_home() / "krew-announce-overflow-card.json"
-    data_mount: Path = Path("/data")
+    data_mount: Path = field(default_factory=_data_mount)
     site: dict | None = None
     unit_show: Callable[[str, str], dict] | None = None     # tests inject; None = systemctl
     apt_check: Callable[[], tuple | None] | None = None

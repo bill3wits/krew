@@ -230,3 +230,17 @@ def test_the_stack_follows_the_tiles_settings_and_can_be_left_out(T):
     assert [m["id"] for m in st] == ["brain", "gateway"] and st[0]["health"].endswith(":9005/v1/models") and st[1]["health"].endswith(":8793/health")
     assert [m["id"] for m in T.manifest({"engines": {}})["stack"]] == ["gateway"] and T.manifest({"engines": {}})["stack"][0]["after"] == []
     assert "stack" not in T.manifest({"stack": False})
+
+
+def test_the_manifest_says_what_the_pack_needs_and_where_its_own_brain_is(T):
+    """C6 (build 28): the kit decides own-brain or shared from the manifest, not from a table of pack names."""
+    m = T.manifest()
+    assert m["needs"] == {"hardware": ["nvidia"]}
+    assert m["brain"] == {"unit": "krew-engine@crew.service", "endpoint": "http://127.0.0.1:8005/v1", "model_env": "CREW_MODEL"}
+
+
+def test_the_manifest_names_the_voices_its_members_speak_with(T):
+    """b28 (lander 4): the pack declares its team voices itself (names from the kit's own voice list), so the kit's voice-prints
+    command no longer has to infer them. The kit ignores any name it does not know."""
+    m = T.manifest()
+    assert m["voices"] == ["lila"]

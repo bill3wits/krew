@@ -229,7 +229,15 @@ def manifest(cfg: dict | None = None) -> dict:
         tiles += [x for x in modes_tiles(t, title) if x.get("unit") not in tiled or x.get("set")]
     tiles = [{k: v for k, v in x.items() if v is not None} for x in tiles]
     man = {"schema": SCHEMA, "id": ADDON_ID, "title": t.get("title") or "Krew", "by": "krew-panel-tiles",
-           "sections": sections, "tiles": tiles}
+           "sections": sections, "tiles": tiles,
+           # build 28 (C6): what the kit reads to decide whether a pack's own brain fits beside Crissa, and to hide the pack's
+           # tiles on a computer with no NVIDIA card. A kit that predates the fields falls back to its own table for this pack.
+           "needs": {"hardware": ["nvidia"]},
+           # b28 (lander 4): the voices the team's members speak with, by name from the kit's own voice list (a kit that predates the
+           # field infers them; a name the kit does not know is ignored with a note). The agent's own voice and the announcer are not listed.
+           "voices": ["lila"],
+           "brain": {"unit": "krew-engine@crew.service", "endpoint": "http://127.0.0.1:%d/v1" % int((t.get("engines") or {}).get("crew") or 8005),
+                     "model_env": "CREW_MODEL"}}
     if t.get("stack", True):
         man["stack"] = stack_members(t)
     return man

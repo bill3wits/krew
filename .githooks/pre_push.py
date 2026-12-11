@@ -4,6 +4,11 @@ For every pushed commit: krew's own scrub (tests/test_scrub.py's test_nothing_fr
 pytest is not needed) runs on that commit's tree, exported to a scratch folder; each commit's names and message pass the same patterns, and its author and committer address must be a
 GitHub no-reply address (or one named in this clone's own `git config --add krew.allowed-email <address>`).
 Exit 1 refuses the push and says why.
+
+ONLY WHAT THE REMOTE LACKS (k28 / E6): a new ref (a new tag, a new branch) has no remote sha, so the old range was the
+whole history, which refused commits that are already public. The range is now `<local> --not --remotes=<remote name>`
+(git passes the remote's name as the hook's first argument), and a push that carries nothing the remote lacks is passed
+without reading anything. With no remote-tracking ref at all the range is still everything.
 """
 from __future__ import annotations
 
@@ -47,7 +52,20 @@ def load_scrub(tree: Path):
         sys.path.remove(str(tree / "tests"))
 
 
-def main() -> int:
+def new_commits(local: str, remote: str, remote_name: str = "") -> list[str]:
+    """The commits this push adds: remote..local for an existing ref; for a new ref everything not reachable from a
+    remote-tracking ref of that remote (every remote when its name is not known)."""
+    if remote != ZERO:
+        cmd = ["git", "rev-list", "%s..%s" % (remote, local)]
+    else:
+        cmd = ["git", "rev-list", local, "--not", "--remotes=%s" % remote_name if remote_name else "--remotes"]
+    out = subprocess.run(cmd, capture_output=True, text=True)
+    return out.stdout.split() if out.returncode == 0 else [local]
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    remote_name = argv[0] if argv and not re.match(r"^[a-z]+://|^[\w.-]+@[\w.-]+:", argv[0]) else ""
     allowed = set(subprocess.run(["git", "config", "--get-all", "krew.allowed-email"], capture_output=True,
                                  text=True).stdout.split())
     bad: list[str] = []
@@ -56,6 +74,8 @@ def main() -> int:
         if len(parts) != 4 or parts[1] == ZERO:
             continue
         local, remote = parts[1], parts[3]
+        if not new_commits(local, remote, remote_name):
+            continue                              # the remote already has everything this push names
         with tempfile.TemporaryDirectory() as d:
             raw = subprocess.run(["git", "archive", local], capture_output=True, check=True).stdout
             tarfile.open(fileobj=io.BytesIO(raw)).extractall(d, filter="data")
@@ -64,8 +84,11 @@ def main() -> int:
                 mod.test_nothing_from_the_dev_box_ships()
             except AssertionError as e:
                 bad.append("%s: krew's scrub refuses the pushed tree:\n%s" % (local[:8], e))
-        rng = local if remote == ZERO else "%s..%s" % (remote, local)
-        log = subprocess.run(["git", "log", "--format=%H%x01%an%x01%ae%x01%cn%x01%ce%x01%B%x00", rng],
+        if remote != ZERO:
+            rng = ["%s..%s" % (remote, local)]
+        else:
+            rng = [local, "--not", "--remotes=%s" % remote_name if remote_name else "--remotes"]
+        log = subprocess.run(["git", "log", "--format=%H%x01%an%x01%ae%x01%cn%x01%ce%x01%B%x00", *rng],
                              capture_output=True, text=True, check=True).stdout
         for rec in log.split("\x00"):
             if not rec.strip():
