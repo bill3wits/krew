@@ -7,7 +7,7 @@ what a person running krew will notice, in plain words. `VERSION` names the rele
 (run by CI on every push) refuses a tree whose `VERSION` has no entry here, a docs page missing from
 `docs/README.md`, or a link in the docs that leads nowhere.
 
-## 1.0.29 (2026-12)
+## 1.0.29 (2026-12-16)
 
 krew's version follows Crissa's.
 
@@ -32,7 +32,7 @@ krew's version follows Crissa's.
   compares the shipped policy with the earlier one (the rules, including the block on a shell and a code runner for
   the front-door profile, are unchanged).
 
-## 1.0.28 (2026-12)
+## 1.0.28 (2026-12-11)
 
 krew's version follows Crissa's.
 
@@ -52,7 +52,7 @@ krew's version follows Crissa's.
 - **For people who push:** the pre-push hook reads only the commits the remote lacks, so a new tag on public history
   passes.
 
-## 1.0.27 (2026-12)
+## 1.0.27 (2026-12-09)
 
 krew's version follows Crissa's.
 
