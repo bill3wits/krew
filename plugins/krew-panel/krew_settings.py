@@ -78,3 +78,36 @@ def hermes_bin() -> str:
     if v.strip():
         return os.path.expanduser(v.strip())
     return shutil.which("hermes") or os.path.expanduser("~/.local/bin/hermes")
+
+
+def eager_names() -> frozenset:
+    """`tools.tool_search.eager` from the profile's config.yaml: names of tools that are never deferred."""
+    try:
+        from hermes_cli.config import load_config_readonly
+        raw = ((load_config_readonly() or {}).get("tools") or {}).get("tool_search") or {}
+        v = raw.get("eager")
+        return frozenset(str(n).strip() for n in v if str(n).strip()) if isinstance(v, (list, tuple, set)) else frozenset()
+    except Exception:  # noqa: BLE001 - no config, no eager names
+        return frozenset()
+
+
+def keep_eager_tools() -> bool:
+    """Plugin tools a profile uses in most sessions stay in the tool array when Hermes's Tool Search is on: Hermes defers
+    every plugin tool, so each use costs a search + describe + call round trip. The profile names them in
+    `tools.tool_search.eager` (a list in config.yaml). Hermes asks one function whether a tool may be deferred; this
+    wraps it, once per process, and answers "no" for the named tools. It replaced Hermes patch 130. True when in place."""
+    try:
+        import tools.deferral as D
+    except Exception:  # noqa: BLE001 - a Hermes without Tool Search defers nothing
+        return False
+    orig = D.is_deferrable_tool_name
+    if getattr(orig, "_krew_eager", False):
+        return True
+
+    def is_deferrable_tool_name(name, defer_tools=None):
+        if name in eager_names():
+            return False
+        return orig(name, defer_tools)
+    is_deferrable_tool_name._krew_eager = True
+    D.is_deferrable_tool_name = is_deferrable_tool_name
+    return True

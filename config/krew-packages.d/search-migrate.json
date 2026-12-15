@@ -1,0 +1,18 @@
+{
+  "_about": "Part L8 follow-up (overnight carry c02): an install made before the SearXNG guard moved into Krew's own plugin still says web.search_backend: searxng in its profiles; this step moves each such profile to searxng-krew (plugin installed and enabled, a timestamped .bak, only that key changed). It refuses this account's own live Hermes home unless --really-here is given.",
+  "imports": {"test_only": ["krew_search_migrate"]},
+  "packages": {
+    "search-migrate": {
+      "kind": "scripts",
+      "about": "scripts/krew_search_migrate.py: the old-searxng to searxng-krew profile move (dry run, .bak, idempotent), over krew_install_local's own plugin placement.",
+      "files": [
+        "scripts/krew_search_migrate.py"
+      ],
+      "optional_imports": [
+        "krew_install_local",
+        "krew_hermes",
+        "krew_search_migrate"
+      ]
+    }
+  }
+}

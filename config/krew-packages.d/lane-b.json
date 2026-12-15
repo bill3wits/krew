@@ -11,7 +11,9 @@
       "optional_imports": [
         "hermes_yaml",
         "yaml",
-        "ruamel"
+        "ruamel",
+        "hermes_cli",
+        "tools"
       ]
     },
     "janitor": {
@@ -29,7 +31,9 @@
         "hermes_endpoint",
         "hermes_topology",
         "ms_settings",
-        "crissa_watch"
+        "crissa_watch",
+        "hermes_cli",
+        "tools"
       ]
     },
     "rails-config": {

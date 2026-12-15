@@ -38,6 +38,10 @@ ALLOW = (
     ("rails/why_before_fix.py", "~/.hermes", "the same recognition for a path written with ~"),
     ("crew/lib/render_window_gate.py", ".hermes",
      "its tested passwd-vs-sandbox anchor, reached only when no KREW_HERMES / KREW_HERMES_ROOT / HERMES_HOME names the root"),
+    ("plugins/krew-searxng/guard.py", ".hermes",
+     "runs INSIDE Hermes: it asks Hermes's own get_default_hermes_root first; the literal is only the fallback when that import fails"),
+    ("scripts/krew_hermes_candidate.py", ".hermes",
+     "a scratch HERMES_HOME under a temporary folder for the candidate's own test run: never the account's home"),
 )
 SHELL_ALLOW = (
     ("crew/scripts/kanban-env-clean", "a test sandbox it BUILDS ($sandbox/.hermes), never a home it reads"),

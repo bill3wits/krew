@@ -293,6 +293,26 @@ def check_preload(*, plugin_link: Path = CRISSA_PLUGIN_LINK, crissa_config: Path
     return fails
 
 
+def _listed_queue(tree: Path) -> Path | None:
+    """The patch folder of the tested-list entry the checkout is AT (config/hermes-tested.json): patches/ for 0.21.4,
+    patches/hermes-1.0/ for 1.0.0-53. Without this the check held a 1.0 checkout against the 0.21.4 series and filed a
+    "lost krew patch" card for every one of them. None when the checkout is on no listed commit (the old default stands)."""
+    try:
+        lst = json.loads(Path(os.path.expanduser(_env("KREW_HERMES_TESTED") or str(ROOT.parent / "config" / "hermes-tested.json"))).read_text(encoding="utf-8"))
+        head = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=20).stdout.strip()
+        for e in lst.get("entries", []):
+            if head and e.get("commit") == head:
+                pin = json.loads((ROOT.parent / e["pin_file"]).read_text(encoding="utf-8"))
+                if pin.get("series_dir"):          # a pin names its series folder: an EMPTY series still has one (part L8)
+                    return ROOT.parent / "patches" / str(pin["series_dir"])
+                dirs = {str(Path(x["file"]).parent) for x in pin["patches"]}
+                if len(dirs) == 1:
+                    return ROOT.parent / "patches" / dirs.pop()
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return None
+    return None
+
+
 def check_hermes_tree_patches(*, tree: Path = HERMES_AGENT, queue: Path | None = None) -> list[str]:
     """Every patch in the queue is ON the Hermes checkout. Missing = an update wiped it.
 
@@ -305,7 +325,7 @@ def check_hermes_tree_patches(*, tree: Path = HERMES_AGENT, queue: Path | None =
     Does not require HEAD==origin/main and does not fail extra dirty files.
 
     """
-    queue = queue or Path(os.path.expanduser(_env("HERMES_PATCH_QUEUE") or str(ROOT.parent / "patches")))
+    queue = queue or Path(os.path.expanduser(_env("HERMES_PATCH_QUEUE") or str(_listed_queue(tree) or ROOT.parent / "patches")))
     if not queue.is_dir():
         MISSING.append(f"Hermes patches not checked: no patch queue at {queue} "
                        "(HERMES_PATCH_QUEUE names it; a krew checkout keeps it at patches/)")

@@ -862,6 +862,20 @@ def _list_show_text(item: dict) -> str:
     return "\n".join(lines)
 
 
+def _board_is_quiet(payload: dict | None = None) -> bool:
+    """A board with a file in krew-quiet-boards/ (made by krew-oneoff for a throwaway team) says nothing aloud:
+    the card's board is the hook payload's `board`, else the worker's HERMES_KANBAN_BOARD. No file, no change."""
+    try:
+        slug = str((payload or {}).get("board") or os.environ.get("HERMES_KANBAN_BOARD") or "").strip()
+        if not slug or "/" in slug or slug.startswith("."):
+            return False
+        d = os.environ.get("KREW_QUIET_BOARDS_DIR")
+        d = Path(os.path.expanduser(d)) if d else KH.hermes_home() / "krew-quiet-boards"
+        return (d / slug).is_file()
+    except Exception:  # noqa: BLE001 - never cost a card its hook
+        return False
+
+
 def _needs_board_db() -> Path | None:
     root = KH.kanban_dir(passwd=True)
     current = root / "current"
@@ -3269,6 +3283,8 @@ def register(ctx):
         if os.environ.get("KREW_ANNOUNCE_OWNER", "plugin").strip().lower() == "office":
             return
         payload = args[0] if args and isinstance(args[0], dict) else kwargs
+        if _board_is_quiet(payload):
+            return "announce skipped — this board is quiet"
         tid = str(
             payload.get("task_id")
             or payload.get("id")

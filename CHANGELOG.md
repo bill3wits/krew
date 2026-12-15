@@ -7,7 +7,32 @@ what a person running krew will notice, in plain words. `VERSION` names the rele
 (run by CI on every push) refuses a tree whose `VERSION` has no entry here, a docs page missing from
 `docs/README.md`, or a link in the docs that leads nowhere.
 
-## 1.0.28 (2026-12-11)
+## 1.0.29 (2026-12)
+
+krew's version follows Crissa's.
+
+- **Hermes 1.0.0-53 is the tested version.** The tested list now has a second entry, Hermes 1.0.0-53, and fresh
+  installs clone it; a 0.21.4 checkout is offered the update. Krew's update check and pull routine work from that list
+  only, and make no network call of their own. The set of changes krew carries on Hermes shrank from 16 to 7: nine
+  became settings or small plugins of krew's own, and the seven that stay each say why and have a test file. `krew-hermes-update.py
+  candidate` tries the series on a newer Hermes without installing it.
+- **Every outbound call from Hermes is off by default.** Five settings in every profile turn the update check, plugin
+  lookups, the launch-time dependency sync and the like off; a `hermes` started by hand in a plain shell follows them too.
+  Anything that must reach the network is a one-off, permitted by you.
+- **Web search is krew's own plugin.** The SearXNG query guard moved out of Hermes into `plugins/krew-searxng`; an
+  install made before this runs `scripts/krew_search_migrate.py` once (dry run first, a backup kept) to move its
+  profiles over. It is a script you run, not part of the installer yet.
+- **A one-off team from one file** (`crew/scripts/krew-oneoff.py`: check, up, run, watch, gather, down). New: nothing
+  starts it by itself. It has a worker limit, a heat stop and a time limit, and it makes its board quiet. It is tested
+  against stand-ins only; it has had no watched trial on a real board.
+- **The board's auto-splitter is krew's plugin** (`krew-decompose`), new and off unless `kanban.krew_auto_decompose` is
+  set.
+- **Fixes.** Hermes's own Bot Desktop test passes again with patch 210; the panel, janitor and rails copies of the
+  settings module follow the plugins' copy; several tests that had gone stale follow these changes; the Tier 0 parity test again
+  compares the shipped policy with the earlier one (the rules, including the block on a shell and a code runner for
+  the front-door profile, are unchanged).
+
+## 1.0.28 (2026-12)
 
 krew's version follows Crissa's.
 
@@ -27,7 +52,7 @@ krew's version follows Crissa's.
 - **For people who push:** the pre-push hook reads only the commits the remote lacks, so a new tag on public history
   passes.
 
-## 1.0.27 (2026-12-09)
+## 1.0.27 (2026-12)
 
 krew's version follows Crissa's.
 

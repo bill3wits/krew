@@ -1,0 +1,27 @@
+{
+  "schema": "krew-hermes-tested/v1",
+  "about": "The Hermes Agent versions this Krew was tested with. Krew's update check (scripts/krew-hermes-update.py) reads this list and the installed checkout and makes NO network call. The list changes only when Krew itself is updated. Entries run oldest to newest; `recommended` names the entry Krew wants installed. Each entry names the pin file that holds its commit, its patch series and their sha256 (config/hermes-pin.json is the pin of 0.21.4; a later Krew adds one pin file and one entry here).",
+  "recommended": "1.0.0-53",
+  "entries": [
+    {
+      "id": "0.21.4",
+      "version": "0.21.4",
+      "describe": "v0.21.4+canary.20260928T071354Z-19-g35272ce28b",
+      "commit": "35272ce28b29bae90e9ecceff9def17ae791c012",
+      "repo": "https://github.com/NousResearch/hermes-agent.git",
+      "pin_file": "config/hermes-pin.json",
+      "tested": "2026-10-31",
+      "note": "The pin Krew has shipped on since 1.0.6; its patch series applies to this commit and to no other."
+    },
+    {
+      "id": "1.0.0-53",
+      "version": "1.0.0",
+      "describe": "v1.0.0-53-gf2408d72c97",
+      "commit": "f2408d72c9782f60a55f0dc4264090b5b80c7a4e",
+      "repo": "https://github.com/NousResearch/hermes-agent.git",
+      "pin_file": "config/hermes-pin-1.0.json",
+      "tested": "2026-12-12",
+      "note": "Hermes main, 53 commits past v1.0.0 (no release tag at or after it exists on the machine). Its patch series is patches/hermes-1.0/ (7 patches: 20, 170, 200, 210, 230, 240, 250; the five first each have an upstream draft; of the 16 that stood on 12-12 morning, nine became settings or Krew's own plugins, and the series is otherwise unchanged). Recommended since the part L5 real run (a fresh fenced install from the tree, one job done, zero guard entries)."
+    }
+  ]
+}

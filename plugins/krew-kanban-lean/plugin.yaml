@@ -4,7 +4,7 @@ description: >
   The ten kanban verbs a worker actually uses (show, complete, block, comment, attach, attach_url,
   heartbeat, request_review, request_changes, link) as toolset `kanban_lean`: the built-in handlers,
   with description prose trimmed to its first sentence. Names, types, enums and required fields are
-  untouched. Pairs with krew patch 50.
+  untouched. A worker profile lists krew_kanban_owner_only in agent.disabled_toolsets to keep the lean kit.
 author: krew
 entry: __init__.py
 kind: standalone

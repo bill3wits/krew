@@ -1,0 +1,20 @@
+{
+  "_about": "Part U (the owner 2026-12-13: build the one-off team into Krew): a throwaway team for one job, from one small file. up / run / watch / gather / down over the kanban CLI only; its announcer quiet is a file per board that plugins/team-crissa reads. Its helpers (krew_hermes, krew_yaml) sit beside it in crew/lib.",
+  "imports": {"test_only": ["krew_oneoff"]},
+  "packages": {
+    "crew-oneoff": {
+      "kind": "crew",
+      "about": "krew-oneoff.py (check, up, run, watch, gather, down; --dry-run prints each board command) over crew/lib/krew_oneoff.py, and the example job file.",
+      "files": [
+        "crew/lib/krew_oneoff.py",
+        "crew/scripts/krew-oneoff.py",
+        "crew/config/oneoff.example.yaml"
+      ],
+      "optional_imports": [
+        "krew_hermes",
+        "krew_yaml",
+        "krew_oneoff"
+      ]
+    }
+  }
+}

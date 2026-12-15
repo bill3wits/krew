@@ -91,6 +91,13 @@
       ]
     },
     {
+      "file": "230-dashboard-update-krew-managed.patch",
+      "sha256": "73e9efcacc995344ae90af34154b8dc943336f7c96716d3dc266c531dd1989e8",
+      "tests": [
+        "tests/hermes_cli/test_dashboard_update_krew_managed.py"
+      ]
+    },
+    {
       "file": "50-kanban-lean-spawn.patch",
       "sha256": "9c4932a29dddd9f3544aa65b0cdd8428aa59df26670d5f70c95bfae0a6e37cd4",
       "tests": []

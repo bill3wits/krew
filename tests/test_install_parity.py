@@ -210,11 +210,17 @@ def test_ada_runs_the_reference_tool_search_and_her_sandbox_waits_for_docker():
     sys.path.insert(0, str(ROOT / "scripts"))
     import krew_install_init as init
     t = (ROOT / "config" / "config.example.yaml").read_text(encoding="utf-8")
-    vals = dict(init.soul_values(), hermes_home="/nonexistent-h", live_tree=str(ROOT))
+    # the deliverables folder is named here (a missing one is left out); without it the answer would depend on
+    # whether ~/Desktop/krew-deliverables exists on the machine running the test
+    vals = dict(init.soul_values(deliverables="/nonexistent-deliverables"), hermes_home="/nonexistent-h", live_tree=str(ROOT))
     with_docker = krew_yaml.safe_load(init.profile_config(t, "ada", "", "", "K", api_key=False, values=vals, docker=True))
     without = krew_yaml.safe_load(init.profile_config(t, "ada", "", "", "K", api_key=False, values=vals, docker=False))
     assert with_docker["terminal"]["backend"] == "docker"
     assert with_docker["terminal"]["docker_volumes"] == [f"{ROOT}:/repo:ro"]          # missing host folders left out
+    # a deliverables folder that exists IS mounted (the reference's second volume)
+    here = dict(vals, deliverables_dir=str(ROOT / "tests"))
+    mounted = krew_yaml.safe_load(init.profile_config(t, "ada", "", "", "K", api_key=False, values=here, docker=True))
+    assert mounted["terminal"]["docker_volumes"] == [f"{ROOT}:/repo:ro", f"{ROOT / 'tests'}:/deliverables"]
     assert "terminal" not in without
     assert without["tools"]["tool_search"]["eager"] == ["team_board", "krew_docs"]
     assert "computer_use" in without["tools"]["tool_search"]["defer"]

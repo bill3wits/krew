@@ -16,7 +16,7 @@ want the agent crew. Everything machine- or person-specific lives in your config
 | `plugins/krew-board` | `team_board` (the board in one tool: list, show, create, comment, unblock, complete), `team_time`, `team_config_audit` (toolset `team`); a `kanban_show` result that says each thing once. |
 | `plugins/krew-docs` | `krew_docs` (toolset `docs`): look up the Hermes docs and your own notes first; read a passage whole; suggest a reference for your review. Plus the index builder. |
 | `plugins/krew-hands` | `hands` (toolset `hands`): the front door's one action tool, a child Hermes run that does the job and reports back; `skill_read` (just `skill_view`). |
-| `plugins/krew-kanban-lean` | `kanban_lean`: a dispatched worker's ten kanban verbs with shorter schema prose (needs patch 50). |
+| `plugins/krew-kanban-lean` | `kanban_lean`: a dispatched worker's ten kanban verbs with shorter schema prose (a worker profile also lists `krew_kanban_owner_only` in `agent.disabled_toolsets`). |
 | `plugins/krew-render` | `render_order` (toolset `image_gen`): file a ComfyUI render by recipe id; render cards (licence, inputs, the look step); `render_runner.py` works the queue. |
 | `plugins/krew-comfy` | ComfyUI as Hermes `image_generate` / `video_generate`, refusing unless the GPU is already in Render; beside a Crissa Wall it asks the Wall's own ComfyUI port. |
 | `plugins/krew-vlm` | `look_compare`: a render judged against its target still in one vision call. |
@@ -30,7 +30,7 @@ want the agent crew. Everything machine- or person-specific lives in your config
 | `skills/` | 53 skills, from `adversarial-gate` and `krew-reframe` to `krew-loops` (serviceable hub loops from one anchor still); every one, by package, in [docs/SKILLS.md](docs/SKILLS.md). |
 | `crew/` | what runs between turns: the board loop and its gates, the hooks, the steward sweep, the keeper, the Daily, the render lane, their unit templates ([crew/README.md](crew/README.md)). |
 | `souls/` | SOUL templates for the crew profiles: `crissa` (front door), `lila` (designer), `ada` (orchestrator), `bash` and `steward` (coders; Steward also runs M&S), `vera` (reviewer), `scout` (researcher), `judge` (one-verb rulings), and `TRUNK.md` (how everyone talks and works). |
-| `patches/` | 17 patches to Hermes Agent at the pinned commit (`config/hermes-pin.json`), applied by `scripts/krew-patch.py`. |
+| `patches/` | Patches to Hermes Agent for each tested commit: 18 for 0.21.4 (`patches/`, `config/hermes-pin.json`) and 7 for Hermes 1.0.0-53 (down from 16: nine became settings and Krew's own plugins) (`patches/hermes-1.0/`, `config/hermes-pin-1.0.json`), applied by `scripts/krew-patch.py`, which picks the series by the commit the checkout is at. `config/hermes-tested.json` lists the Hermes versions krew was tested with; `scripts/krew-hermes-update.py` checks the installed Hermes against it (no network) and pulls a listed version behind the "update available: pull update?" box. |
 | `crew/lib/krew_services.py` | the one services list (`~/.krew/services.json`) every patrol, the window and the panel read; `krew-install init` fills it from discovery and your answers. |
 
 `config/krew-packages.json` lists every file this repository ships; `tests/test_krew_packages.py` fails on any file
@@ -123,7 +123,7 @@ creator before the next:
 
 | generator | fresh install | turn it on |
 |---|---|---|
-| Hermes's auto-decomposer (splits each new card in triage into children) | off: `kanban.auto_decompose: false` in the default profile's `config.yaml` (Hermes's own default is on) | `true` there; Hermes reads it every dispatcher tick |
+| the auto-decomposer (splits each new card in triage into children; Krew's plugin `krew-decompose`, which holds a board over `kanban.decompose_wip_ceiling` and never re-splits a machine-made card) | off: `kanban.krew_auto_decompose: false` in the default profile's `config.yaml`, and Hermes's own `kanban.auto_decompose: false` beside it (its own default is on) | `kanban.krew_auto_decompose: true` there, `auto_decompose` stays false; read every dispatcher tick |
 | kanban-loop's reframe cuts (a repeated failure becomes a `reframe:` card) | off: `MAX_CUTS_PER_TICK=0` in `krew-kanban-loop.service` | `systemctl --user edit krew-kanban-loop.service`, `[Service]` `Environment=MAX_CUTS_PER_TICK=1` |
 | kanban-loop's own decompose pass (cards left in triage over 5 min) | off: `MAX_DECOMPOSE_PER_TICK=0` in the same unit | `Environment=MAX_DECOMPOSE_PER_TICK=1` the same way |
 | the board gate's `review:` card for each finished build | off: `KREW_REVIEW_GATE=0` in `krew-hold-sweep.service` | `Environment=KREW_REVIEW_GATE=1` in that unit |
@@ -165,7 +165,7 @@ other commit and says so.
 
     git clone https://github.com/bill3wits/krew ~/krew
     cd ~/krew
-    python3 scripts/krew-patch.py check        # would all 17 apply? changes nothing
+    python3 scripts/krew-patch.py check        # would all 18 apply? changes nothing
     python3 scripts/krew-patch.py apply        # all of them, or none (a failure rolls back)
     python3 scripts/krew-install.py            # plugins + skills into ~/.hermes, ~/.krew/krew.yaml from the example
 
@@ -343,10 +343,38 @@ there are and the `offset=` that shows them; a shortened card field or docs pass
 returns it whole; `hands` returns the child's whole reply. `krew-kanban-lean` shortens tool *descriptions* to
 their first sentence by design (marked with an ellipsis); list `kanban` instead of `kanban_lean` for the full ones.
 
+## Outcalls (what Hermes reaches by itself, and Krew's default: all off)
+
+Krew's shipped config for every profile (`config/config.example.yaml`) turns off each place Hermes can contact something outside this machine without a person asking at that moment. Only loopback (your own brain on 127.0.0.1) is left. The table and the network-guard proof are in the part L3 result page. One line each, with the key and why one might turn it back on:
+
+- `network.outcalls: false` (Krew patches `240-network-outcalls-switch` and `250-network-outcalls-inherit`, Hermes 1.0 series). It is the master switch: a profile that does not set it follows the root `config.yaml`, so a profile made later (`hermes profile create`, or a tool) is born with the outcalls off; a profile that sets it wins, so a person can turn one on. Off also stops the update check, the default-plugin fetch and the plugin update lookup, and a launch with it off (or `security.allow_lazy_installs: false`) starts no dependency sync, which downloads. It covers: model lists from openrouter.ai and the Nous portal, the models.dev registry, PyPI plugin lookups and the plugin catalogue. Turn on for fresher model lists and prices.
+- **A second layer, no Hermes patch (part L8):** the four Hermes-native keys below are also pinned for every profile in Hermes's managed-scope folder `$KREW_HOME/managed/config.yaml` (Hermes lets a managed layer win over a profile's own file; to turn one on, change it there), with `HERMES_MANAGED_DIR` and `HERMES_DISABLE_LAZY_INSTALLS=1` set for the gateway (a drop-in `krew-outcalls.conf`), your login session (`~/.config/environment.d/krew-outcalls.conf`, from the next login) and as a file to source (`. $KREW_HOME/outcalls.env`). Hermes's own update lookup reads its switch from a profile's own file only, so Krew also parks the checkout's `origin` on a local address (the real URL stays in `git config krew.upstream`); Krew's own update road names its source itself. This layer alone is NOT enough for a `hermes` started by hand in a plain shell (see the part L8 result page): patches 240 / 250 stay for that.
+- `model_catalog.enabled: false`: the model list from hermes-agent.nousresearch.com (fallback raw.githubusercontent.com), refreshed every 20 minutes. Turn on to see new model names without updating Hermes.
+- `updates.check: false`: Hermes's own start-up lookup for a newer Hermes (git ls-remote, api.github.com). Turn on for Hermes's own "update available" note; Krew's own check works from the tested list and does not need it.
+- `plugins.auto_update_check_hours: 0`: the daily lookup for newer versions of installed plugins. Turn on (24) for plugin update notes.
+- `security.allow_lazy_installs: false`: Hermes's default plugins (google, hermes-mobile-app-connector, qqbot, weixin), cloned from github.com/NousResearch/hermes-official-plugins at start, and any package Hermes would install by itself the first time a feature needs it. Turn on to get those plugins and features without a manual install; a feature that needs a package then has to be installed by hand.
+
+Not covered by a key (opened only when a person asks): the dashboard's page loads fonts from fonts.googleapis.com in the browser, the skills hub, trace upload to huggingface.co, `hermes debug share` and `hermes doctor`. Krew does not call them.
+
 ## Updating Hermes
 
 `hermes update` moves your checkout off the pin. Run `python3 scripts/krew-patch.py revert` first, update, and use
 the krew release made for the new pin; krew-patch refuses a commit it was not proved on.
+
+Krew keeps this under control itself. At its start (`krew-hermes-check.timer`, and once at the end of `init`) it
+compares the installed Hermes with the versions it was tested with (`config/hermes-tested.json`; a local read, no
+network) and says `current`, `update` (a newer tested version exists), `unpatched` (the checkout is on a listed commit but
+Krew's patches are not fitted: "on the tested list, Krew's patches not fitted: N of M"; the box asks "fit them?" and the same
+routine fits them without moving the version) or `off-list` (the checkout was moved by something else). A checkout on a
+listed version newer than the recommended one is `current` and is never offered a step down. The Control Panel's Hermes tile shows the question "Hermes update available: pull update?" with
+Yes / Not now. Yes runs one routine (`python3 scripts/krew-hermes-update.py pull --yes`): patches off, the listed
+commit fetched (the only network step) and checked out, patches on and read back from the tree, the patches' own
+tests, and last a re-read of the Hermes pages in Crissa's lookup; a failing step puts the old state back and names
+itself. Your own edits to Hermes's files are saved first with `git stash`. Hermes's dashboard has its Update key turned
+off by patch 230 (`KREW_UPDATES_MANAGED=0` gives it back); `hermes update` typed in a shell still works, and the next
+check then says `off-list`. Turn the question off with the tile's Off key or `KREW_HERMES_UPDATE=0`.
+
+Edits of your own in Hermes's files that no Krew patch carries are named by the check and in the box's hover, and the pull says where they were saved and how to get them back (`git -C <Hermes> stash apply`). A kanban worker cannot run the pull. Whoever makes Krew adds a new Hermes version with `scripts/krew-hermes-update.py candidate` and [docs/WHEN-HERMES-RELEASES.md](docs/WHEN-HERMES-RELEASES.md).
 
 ## Removed or retired
 

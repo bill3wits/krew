@@ -163,6 +163,10 @@ the pack's children (`scripts/crissa.py`), reached through the player, listed in
 | `units/krew-ms-survey.timer` | M&S survey every 2h | ms survey | krew |
 | `units/krew-hands-step-cap-remeasure.service` | Re-measure Crissa's hands step cap ("step caps re-measure in 3 days") - report only | hands-step-cap-remeasure | krew, report-only |
 | `units/krew-hands-step-cap-remeasure.timer` | One shot, 2026-10-03 09:30: re-measure Crissa's hands step cap after three days on the fixed tool schemas | hands-step-cap-remeasure | krew, one shot, opt-in |
+| `units/krew-hermes-check.service` | krew-hermes-check: the installed Hermes against config/hermes-tested.json, a local read with no network; writes the update box's status (never fails the start) | hermes-update check | krew |
+| `units/krew-hermes-check.timer` | krew-hermes-check at the start and every 6 hours (off switch: {krew_home}/hermes-update-notice.off) | hermes-update check | krew |
+| `units/krew-hermes-update-pull.service` | the update box's Yes: patches off, the listed Hermes fetched and checked out, patches on, the patches' tests, then the lookup re-read; a failing step puts the old state back | hermes-update pull | krew, on the Hermes tile's Run now |
+| `units/krew-hermes-update-snooze.service` | the update box's Not now: the box stays quiet for a day | hermes-update snooze | krew |
 | `units/krew-pyjwt-trail-confirm.service` | Confirm the nightly trail's security scan no longer lists PyJWT after the live-env install - report only (exit 0 gone, 1 still listed, 2 no fresh scan) | pyjwt-trail-confirm | krew, report-only |
 | `units/krew-pyjwt-trail-confirm.timer` | One shot, 2026-10-01 06:00: did the nightly trail's security scan drop PyJWT after the live-env install | pyjwt-trail-confirm | krew, one shot, opt-in |
 | `units/krew-restart-window-morning-report.service` | krew restart-window morning report: what last night's window restarted, held or left owed (read-only) | restart-window-morning-report (a dated one shot) | krew, read-only |

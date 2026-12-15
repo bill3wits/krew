@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import fcntl
 import json
+import logging
 import os
 import subprocess
 
@@ -106,9 +107,36 @@ def child_env(cfg: dict, base: dict | None = None) -> dict:
     env = dict(os.environ if base is None else base)
     env[NESTED_FLAG] = "1"
     if not cfg.get("subdirectory_hints"):
-        # krew patch 120: a file read never appends a context file (AGENTS.md...) to the tool result
+        # a file read never appends a context file (AGENTS.md...) to the tool result: the child's plugin honours this
+        # (quiet_subdirectory_hints below; it was Hermes patch 120)
         env["HERMES_SUBDIRECTORY_HINTS"] = "0"
     return env
+
+
+def subdirectory_hints_wanted() -> bool:
+    return os.environ.get("HERMES_SUBDIRECTORY_HINTS", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def quiet_subdirectory_hints() -> bool:
+    """HERMES_SUBDIRECTORY_HINTS=0 in this process: Hermes's hint tracker returns nothing, so one file read under a
+    large tree never pulls a whole AGENTS.md / CLAUDE.md into a tool result (and `--ignore-rules`, which also drops the
+    SOUL and the memory provider, is not needed). It replaced Hermes patch 120. Hermes appends the hint after every
+    tool hook has run, so no hook can strip it; the tracker's one method is the only place. True when quiet."""
+    if subdirectory_hints_wanted():
+        return False
+    try:
+        from agent.subdirectory_hints import SubdirectoryHintTracker as T
+    except Exception as e:  # noqa: BLE001 - a Hermes without the tracker has no hints to quiet
+        logging.getLogger(__name__).info("krew-hands: no hint tracker to quiet (%s: %s)", type(e).__name__, e)
+        return False
+    if getattr(T.check_tool_call, "_krew_quiet", False):
+        return True
+
+    def check_tool_call(self, tool_name, tool_args):
+        return None
+    check_tool_call._krew_quiet = True
+    T.check_tool_call = check_tool_call
+    return True
 
 
 def run(ask: str, *, profile: str, cfg: dict | None = None, runner=None, lock_path=None) -> str:

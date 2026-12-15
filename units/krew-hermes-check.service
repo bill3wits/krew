@@ -1,0 +1,8 @@
+[Unit]
+Description=krew-hermes-check: compare the installed Hermes with Krew's tested list (a local read, no network); writes the update box's status
+
+[Service]
+Type=oneshot
+Environment=KREW_HOME={krew_home}
+# a check never fails the start: it exits 0 whatever it finds
+ExecStart=-{python} {krew}/scripts/krew-hermes-update.py check --write-status

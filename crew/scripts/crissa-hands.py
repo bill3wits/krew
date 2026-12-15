@@ -658,7 +658,7 @@ def failed_line(out: str, rc: int) -> str:
 
 # script under the hermes tree and hermes appended that tree's AGENTS.md to the tool result ("Subdirectory
 # context discovered") - 24,040 chars became 53,107, +15,719 prompt tokens in one step of a four-step run.
-# Krew patch 120 gives hermes the switch (`--ignore-rules` would also drop her SOUL and the memory
+# The krew-hands plugin (loaded in the child) gives hermes the switch (`--ignore-rules` would also drop her SOUL and the memory
 # provider, which the hands need for "recall from memory"). Kill: KREW_HANDS_SUBDIR_HINTS=1.
 def final_kit(ask: str) -> str | None:
     """The `-t` list the child wears: the job's kit, the switched extras, then the CUA guard."""

@@ -1,0 +1,116 @@
+# why: A worker's clean exit (rc=0) with the board unchanged is a failed run: the violation budget is 1 by default. HERMES_KANBAN_PROTOCOL_VIOLATION_LIMIT=3 restores upstream's bounded retry; per-task max_retries still wins.
+# tests: tests/hermes_cli/test_kanban_protocol_violation_limit.py
+# upstream: policy; keep local
+# base: hermes-agent f2408d72c978 (v1.0.0-53-gf2408d72c97)
+# recut: applies unchanged on f2408d72; diff re-generated against it.
+# recut2 (2026-12-13, card c03-p20): the patch now carries its own test file (from upstream PR draft 01, default assertions flipped to 1: a first violation trips by default, =3 restores the bounded retry, a per-task max_retries wins); the source hunks are unchanged.
+
+diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
+index 64edb768af3..813effa293e 100644
+--- a/hermes_cli/kanban_db_dispatch.py
++++ b/hermes_cli/kanban_db_dispatch.py
+@@ -905,6 +905,26 @@ def _error_fingerprint(error_text: str) -> str:
+ # nor extend it. Per-task ``max_retries`` overrides it.
+ _PROTOCOL_VIOLATION_FAILURE_LIMIT = 3
+ 
++
++def _resolve_protocol_violation_limit() -> int:
++    """The violation budget in force (krew patch 20).
++
++    Krew policy since 2026-09-12: a clean exit with the board state unchanged is a
++    failed run, so the FIRST one trips the breaker instead of burning two more full worker runs.
++    ``HERMES_KANBAN_PROTOCOL_VIOLATION_LIMIT=3`` restores upstream's bounded retry; empty, a
++    non-integer or a negative value falls back to the krew default. Per-task ``max_retries``
++    still wins.
++    """
++    raw = os.environ.get("HERMES_KANBAN_PROTOCOL_VIOLATION_LIMIT", "").strip()
++    if raw:
++        try:
++            parsed = int(raw)
++        except ValueError:
++            parsed = -1
++        if parsed >= 0:
++            return parsed
++    return 1
++
+ # Closed runs to walk when counting the streak; it trips at a handful anyway.
+ _PROTOCOL_VIOLATION_SCAN_LIMIT = 50
+ 
+@@ -1232,7 +1252,7 @@ def _account_crashes(conn: sqlite3.Connection, crash_details: list) -> list[str]
+                 continue  # task deleted mid-loop
+             task_override = _kb._row_get(trow, "max_retries")
+             violation_limit = (
+-                int(task_override) if task_override is not None else _PROTOCOL_VIOLATION_FAILURE_LIMIT
++                int(task_override) if task_override is not None else _resolve_protocol_violation_limit()
+             )
+             if streak < violation_limit:
+                 # Below budget: already back at ``ready`` with the error stamped.
+diff --git a/tests/hermes_cli/test_kanban_protocol_violation_limit.py b/tests/hermes_cli/test_kanban_protocol_violation_limit.py
+new file mode 100644
+index 00000000000..8dbb2785a09
+--- /dev/null
++++ b/tests/hermes_cli/test_kanban_protocol_violation_limit.py
+@@ -0,0 +1,63 @@
++"""Krew patch 20: a worker's clean exit with the board unchanged trips the breaker at once.
++
++``HERMES_KANBAN_PROTOCOL_VIOLATION_LIMIT`` sets how many such runs a task gets. Krew's default is 1;
++``=3`` restores upstream's bounded retry. A per-task ``max_retries`` still wins.
++"""
++
++from __future__ import annotations
++
++from pathlib import Path
++
++import pytest
++
++from hermes_cli import kanban_db as kb
++from hermes_cli import kanban_db_connect as kbc
++from hermes_cli import kanban_db_dispatch as kd
++
++
++@pytest.fixture
++def kanban_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
++    home = tmp_path / ".hermes"
++    home.mkdir()
++    monkeypatch.setenv("HERMES_HOME", str(home))
++    monkeypatch.setattr(Path, "home", lambda: tmp_path)
++    monkeypatch.delenv("HERMES_KANBAN_PROTOCOL_VIOLATION_LIMIT", raising=False)
++    kb.init_db()
++    return home
++
++
++def test_the_default_is_one_and_upstreams_constant_is_untouched(kanban_home: Path) -> None:
++    assert kd._resolve_protocol_violation_limit() == 1
++    assert kd._PROTOCOL_VIOLATION_FAILURE_LIMIT == 3
++
++
++@pytest.mark.parametrize("raw,want", [("1", 1), (" 2 ", 2), ("3", 3), ("0", 0), ("", 1), ("x", 1), ("-1", 1)])
++def test_the_variable_sets_the_budget_and_junk_falls_back_to_one(kanban_home, monkeypatch, raw, want) -> None:
++    monkeypatch.setenv("HERMES_KANBAN_PROTOCOL_VIOLATION_LIMIT", raw)
++    assert kd._resolve_protocol_violation_limit() == want
++
++
++def _first_violation(monkeypatch, **task) -> list[str]:
++    """Book one protocol violation (the task's first) and return the ids the breaker tripped."""
++    monkeypatch.setattr(kd, "_protocol_violation_streak", lambda conn, tid: 1)
++    with kbc.connect() as conn:
++        tid = kb.create_task(conn, title="clean exit, board unchanged", **task)
++        kb.claim_task(conn, tid)
++        dead = kd._DeadWorker(kind="protocol_violation", code=0, error_text="protocol violation: clean exit",
++                              event_kind="protocol_violation", event_payload={}, protocol_violation=True)
++        tripped = kd._account_crashes(conn, [(tid, 1, "me", dead)])
++        assert tripped in ([], [tid])
++        return tripped
++
++
++def test_the_first_violation_blocks_the_task_by_default(kanban_home, monkeypatch) -> None:
++    assert len(_first_violation(monkeypatch)) == 1
++
++
++def test_the_variable_at_three_restores_the_bounded_retry(kanban_home, monkeypatch) -> None:
++    monkeypatch.setenv("HERMES_KANBAN_PROTOCOL_VIOLATION_LIMIT", "3")
++    assert _first_violation(monkeypatch) == []
++
++
++def test_a_per_task_max_retries_still_wins(kanban_home, monkeypatch) -> None:
++    assert _first_violation(monkeypatch, max_retries=3) == []

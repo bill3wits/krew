@@ -1,0 +1,14 @@
+name: krew-decompose
+version: 1.0.0
+description: >
+  The board's decomposer with Krew's two guards, as a plugin (it replaced Hermes patches 70 and 75). On the dispatcher's
+  tick hook it splits triage cards by Hermes's own decomposer, but: a board with `kanban.decompose_wip_ceiling` cards
+  in flight is left alone until completions bring it under, and a card the machinery itself made (auto-decomposer,
+  decomposer, board gate, a reframe) is promoted whole, never split again. Off unless `kanban.krew_auto_decompose: true`;
+  keep Hermes's own `kanban.auto_decompose: false` beside it.
+author: krew
+kind: standalone
+entry: __init__.py
+requires_hermes: ">=1.0.0"
+requires_env: []
+provides_tools: []

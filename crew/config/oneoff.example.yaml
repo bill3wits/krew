@@ -1,0 +1,20 @@
+# A one-off team from one file: krew-oneoff.py up THIS-FILE
+title: Check the three notes
+workers: 1                 # parts at once (default 1: one brain is shared with Crissa)
+minutes_per_part: 30       # a part still running after this is blocked
+heat:                      # the house rule; skipped with a note when sensors / nvidia-smi are missing
+  cpu: 85
+  half: 90
+  card: 90
+announce: false            # true = finished parts are read aloud through the Wall
+parts:
+  - id: read
+    role: bash             # bash, steward, vera, scout, lila, judge, or ada
+    task: Read the three notes in the folder and list what each one asks for.
+    done_when: REPORT.md in the folder names every ask, one line each.
+    folder: ~/scratch/oneoff-three-notes/read
+  - id: review
+    route: ada             # let Ada assign it
+    task: Check the list in read/REPORT.md against the notes.
+    done_when: REPORT.md says which asks are missing or wrong.
+    folder: ~/scratch/oneoff-three-notes/review

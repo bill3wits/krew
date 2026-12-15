@@ -47,7 +47,7 @@ hands:                               # krew-hands: one `hands` tool that runs a 
   max_turns: 24
   timeout_s: 300
   yolo: false                        # true passes --yolo (no approval prompts) to the child: your call
-  subdirectory_hints: false          # false sets HERMES_SUBDIRECTORY_HINTS=0 for the child (needs patch 120)
+  subdirectory_hints: false          # false sets HERMES_SUBDIRECTORY_HINTS=0 for the child (the child's krew-hands plugin honours it)
 
 render:                              # krew-render: render_order, render cards, render_runner.py
   cards: false                       # true = show a recipe's card (licence, inputs, look step) while it is in play;

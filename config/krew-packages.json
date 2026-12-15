@@ -7,6 +7,8 @@
    "toolsets",
    "hermes_constants",
    "hermes_cli",
+   "plugins",
+   "gateway",
    "hermes_yaml",
    "model_tools"
   ],
@@ -48,6 +50,24 @@
    "optional_imports": [
     "ruamel",
     "yaml"
+   ]
+  },
+  "krew-searxng": {
+   "kind": "plugin",
+   "about": "Web-search provider `searxng-krew`: plain keywords, paced, push-back engines rested (was Hermes patch 220). A user backend plugin: the search step places it in <home>/plugins/web/ and enables web/krew-searxng.",
+   "files": [
+    "plugins/krew-searxng/__init__.py",
+    "plugins/krew-searxng/plugin.yaml",
+    "plugins/krew-searxng/guard.py",
+    "plugins/krew-searxng/provider.py"
+   ]
+  },
+  "krew-decompose": {
+   "kind": "plugin",
+   "about": "The board's decomposer with Krew's ceiling and depth guards, on Hermes's dispatcher-tick hook (was Hermes patches 70 and 75). Off unless kanban.krew_auto_decompose is true.",
+   "files": [
+    "plugins/krew-decompose/__init__.py",
+    "plugins/krew-decompose/plugin.yaml"
    ]
   },
   "krew-docs": {
@@ -129,10 +149,11 @@
   },
   "patches": {
    "kind": "patches",
-   "about": "The Hermes patch series for the pinned commit (config/hermes-pin.json).",
+   "about": "The Hermes patch series for each tested commit (config/hermes-pin.json: 0.21.4, patches/; config/hermes-pin-1.0.json: 1.0.0-53, patches/hermes-1.0/).",
    "files": [
     "patches/series",
-    "patches/*.patch"
+    "patches/*.patch",
+    "patches/hermes-1.0/series"
    ]
   },
   "scripts": {
@@ -140,9 +161,12 @@
    "about": "Patch installer, plugin installer, docs index and render runner entry points.",
    "files": [
     "scripts/krew-patch.py",
+    "scripts/krew-hermes-update.py",
+    "scripts/krew_hermes_candidate.py",
     "scripts/krew-install.py",
     "scripts/krew_install_marry.py",
     "scripts/krew_install_homes.py",
+    "scripts/krew_outcalls.py",
     "scripts/krew-docs-index.py",
     "scripts/krew-render-runner.py"
    ]
@@ -210,6 +234,8 @@
     "config/fleet-bootcheck.example.json",
     "config/hermes-env-pins.example.json",
     "config/hermes-pin.json",
+    "config/hermes-pin-1.0.json",
+    "config/hermes-tested.json",
     "config/krew-packages.json",
     "config/krew.example.yaml",
     "config/ms-env-roots.example.json",

@@ -1,0 +1,197 @@
+# why: A profile made later (hermes profile create, or any tool) starts with Hermes's own defaults, so it phoned out until someone set the five off keys in it (the L4 guard run: nousresearch.com from the default-plugin fetch, an update check on a new profile). network.outcalls is now the master: a profile that does not set it follows the ROOT config's value; false also stops the update check, the default-plugin fetch and the plugin update lookup. A profile that sets it wins. And a launch reads the config as plain text before the dependency sync: network.outcalls false or security.allow_lazy_installs false means no dependency sync (it downloads uv and Python from github.com) at launch.
+# tests: tests/agent/test_network_outcalls_inherit.py
+# upstream: candidate
+# base: hermes-agent f2408d72c978 (v1.0.0-53-gf2408d72c97), after patch 240
+# recut: new in the 1.0 series (no 0.21.4 twin)
+
+diff --git a/agent/proxy_bypass.py b/agent/proxy_bypass.py
+index 8c5cf614458..0bbce3cfb8c 100644
+--- a/agent/proxy_bypass.py
++++ b/agent/proxy_bypass.py
+@@ -148,14 +148,38 @@ def should_bypass_proxy(
+ def outcalls_allowed(url: str = "") -> bool:
+     """False when ``network.outcalls: false`` is set in config.yaml and ``url`` is not loopback.
+     The switch for background reach-outs (model catalogues, models.dev, plugin and package version
+-    lookups): off keeps every one on this machine. Unset or true keeps Hermes's own behaviour."""
++    lookups, the update check, the default-plugin fetch): off keeps every one on this machine. Unset in the
++    profile and in the root config, or true, keeps Hermes's own behaviour."""
+     if url and is_loopback_host(split_host_port(url)[0]):
+         return True
+     try:
+         from hermes_cli.config import cfg_get, load_config_readonly
+-        return cfg_get(load_config_readonly(), "network", "outcalls", default=True) is not False
++        own = cfg_get(load_config_readonly(), "network", "outcalls", default=None)
+     except Exception:
+-        return True
++        own = None
++    if own is None:
++        own = _root_outcalls_value()
++    return own is not False
++
++
++def _root_outcalls_value():
++    """``network.outcalls`` from the ROOT config.yaml (the Hermes home itself, not a profile under it), or None.
++    A profile that does not set the key follows the root's, so a profile made later, by ``hermes profile create``
++    or by any tool, is born with the outcalls off whenever the root has them off. A profile that sets it wins."""
++    try:
++        from hermes_constants import get_default_hermes_root
++        block = None
++        for line in (get_default_hermes_root() / "config.yaml").read_text(encoding="utf-8").splitlines():
++            if line.strip() and not line.startswith((" ", "\t", "#")):
++                block = line.split(":", 1)[0].strip() if line.rstrip().endswith(":") else None
++                continue
++            key, _, value = line.strip().partition(":")
++            if block == "network" and key == "outcalls":
++                value = value.split("#")[0].strip().lower()
++                return {"true": True, "false": False}.get(value)
++    except Exception:
++        pass
++    return None
+ 
+ 
+ def require_outcalls_allowed(url: str) -> None:
+diff --git a/hermes_cli/default_plugins.py b/hermes_cli/default_plugins.py
+index ee6a547d44a..5bd9a925c99 100644
+--- a/hermes_cli/default_plugins.py
++++ b/hermes_cli/default_plugins.py
+@@ -298,6 +298,9 @@ def fetch_policy(home: Path) -> str:
+     profile: a whole-profile bind at boot would freeze the launch environment before boot sets it up."""
+     if os.environ.get("HERMES_DISABLE_LAZY_INSTALLS", "").strip().lower() in ("1", "true", "yes"):
+         return "denied"
++    from agent.proxy_bypass import outcalls_allowed
++    if not outcalls_allowed("https://github.com"):
++        return "denied"
+     from gateway.config_loader import read_yaml_layers
+     try:
+         security = read_yaml_layers(home).get("security")
+diff --git a/hermes_cli/plugins_cadence.py b/hermes_cli/plugins_cadence.py
+index 1591472f708..d57945c3b7e 100644
+--- a/hermes_cli/plugins_cadence.py
++++ b/hermes_cli/plugins_cadence.py
+@@ -101,6 +101,9 @@ def check_interval_hours(config_get: Callable | None = None) -> float:
+     """plugins.auto_update_check_hours; 0 disables; default 24."""
+     if config_get is None:
+         config_get = _default_config_get
++        from agent.proxy_bypass import outcalls_allowed
++        if not outcalls_allowed("https://pypi.org"):
++            return 0.0
+     try:
+         value = config_get("plugins", "auto_update_check_hours")
+     except Exception:
+diff --git a/hermes_cli/source_check.py b/hermes_cli/source_check.py
+index a863381ab29..a15ac775013 100644
+--- a/hermes_cli/source_check.py
++++ b/hermes_cli/source_check.py
+@@ -657,6 +657,9 @@ def check_for_updates(*, install_root: Path | None = None, home: Path | None = N
+         profile_config = require_readable_config_before_write(home / "config.yaml")
+         if (profile_config.get("updates") or {}).get("check") is False:
+             return {**result, "reason": "disabled"}
++        from agent.proxy_bypass import outcalls_allowed
++        if not outcalls_allowed("https://github.com"):
++            return {**result, "reason": "disabled"}
+     if profile_config is not None and home == root_cfg_path.parent.resolve():
+         channel_config = profile_config
+     else:
+diff --git a/hermes_cli/venv_sync.py b/hermes_cli/venv_sync.py
+index ea977e7aa06..456fa68bf81 100644
+--- a/hermes_cli/venv_sync.py
++++ b/hermes_cli/venv_sync.py
+@@ -526,6 +526,32 @@ def _relaunch_target(root: Path, python: Path, *, same: bool) -> Path | None:
+     return python
+ 
+ 
++def config_forbids_downloads(home: str | None = None) -> bool:
++    """True when the home's config.yaml says ``network.outcalls: false`` or ``security.allow_lazy_installs: false``.
++    Read as plain text: this runs before the dependencies are active, so no YAML library is available yet. The
++    dependency sync downloads its tools, so a home that forbids downloads must not start one at launch."""
++    import os
++    from pathlib import Path as _P
++
++    home = home or os.environ.get("HERMES_HOME", "").strip()
++    if not home:
++        return False
++    try:
++        lines = (_P(home).expanduser() / "config.yaml").read_text(encoding="utf-8").splitlines()
++    except OSError:
++        return False
++    wanted = {"network": "outcalls", "security": "allow_lazy_installs"}
++    block = None
++    for line in lines:
++        if line.strip() and not line.startswith((" ", "\t", "#")):
++            block = line.split(":", 1)[0].strip() if line.rstrip().endswith(":") else None
++            continue
++        key, _, value = line.strip().partition(":")
++        if block in wanted and key == wanted[block] and value.split("#")[0].strip().lower() == "false":
++            return True
++    return False
++
++
+ def prepare_launch(project_root: Path, argv: list[str]) -> Path | None:
+     """Finish a self-managed source update before importing app dependencies.
+ 
+@@ -558,6 +584,7 @@ def prepare_launch(project_root: Path, argv: list[str]) -> Path | None:
+             # leaves the user without the fence diagnosis or a usable restart remedy.
+             or _is_read_only_gateway_status(command)
+             or os.environ.get("HERMES_DISABLE_LAZY_INSTALLS", "").lower() in ("1", "true", "yes")
++            or config_forbids_downloads()
+             or not (root / ".git").exists()
+             or not (root / "pyproject.toml").is_file()):
+         return None
+diff --git a/tests/agent/test_network_outcalls_inherit.py b/tests/agent/test_network_outcalls_inherit.py
+new file mode 100644
+index 00000000000..34d523e2af5
+--- /dev/null
++++ b/tests/agent/test_network_outcalls_inherit.py
+@@ -0,0 +1,52 @@
++"""A profile with no network.outcalls of its own follows the root config; a launch honours a config that forbids downloads."""
++import pytest
++
++from agent import proxy_bypass
++
++
++def _root(tmp_path, monkeypatch, text):
++    (tmp_path / "config.yaml").write_text(text, encoding="utf-8")
++    monkeypatch.setattr("hermes_constants.get_default_hermes_root", lambda *a, **k: tmp_path)
++
++
++def _own(monkeypatch, cfg):
++    monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda: cfg)
++
++
++def test_profile_without_the_key_follows_the_root_off(tmp_path, monkeypatch):
++    _root(tmp_path, monkeypatch, "network:\n  outcalls: false\n")
++    _own(monkeypatch, {})
++    assert not proxy_bypass.outcalls_allowed("https://hermes-agent.nousresearch.com/x")
++    assert proxy_bypass.outcalls_allowed("http://127.0.0.1:8000/v1")
++
++
++def test_profile_that_sets_it_wins(tmp_path, monkeypatch):
++    _root(tmp_path, monkeypatch, "network:\n  outcalls: false\n")
++    _own(monkeypatch, {"network": {"outcalls": True}})
++    assert proxy_bypass.outcalls_allowed("https://openrouter.ai/api/v1/models")
++
++
++def test_nothing_set_keeps_hermes_behaviour(tmp_path, monkeypatch):
++    _root(tmp_path, monkeypatch, "model:\n  default: x\n")
++    _own(monkeypatch, {})
++    assert proxy_bypass.outcalls_allowed("https://models.dev/api.json")
++
++
++def test_update_check_default_plugins_and_plugin_cadence_follow_it(tmp_path, monkeypatch):
++    _root(tmp_path, monkeypatch, "network:\n  outcalls: false\n")
++    _own(monkeypatch, {})
++    from hermes_cli import default_plugins, plugins_cadence
++    monkeypatch.delenv("HERMES_DISABLE_LAZY_INSTALLS", raising=False)
++    assert default_plugins.fetch_policy(tmp_path) == "denied"
++    assert plugins_cadence.check_interval_hours() == 0.0
++
++
++def test_launch_does_not_start_a_dependency_sync_when_downloads_are_forbidden(tmp_path, monkeypatch):
++    from hermes_cli import venv_sync
++    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
++    (tmp_path / "config.yaml").write_text("network:\n  outcalls: false # no\nsecurity:\n  x: 1\n", encoding="utf-8")
++    assert venv_sync.config_forbids_downloads()
++    (tmp_path / "config.yaml").write_text("security:\n  allow_lazy_installs: false\n", encoding="utf-8")
++    assert venv_sync.config_forbids_downloads()
++    (tmp_path / "config.yaml").write_text("network:\n  outcalls: true\nsecurity:\n  allow_lazy_installs: true\nfoo:\n  outcalls: false\n", encoding="utf-8")
++    assert not venv_sync.config_forbids_downloads()

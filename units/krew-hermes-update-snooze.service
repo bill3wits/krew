@@ -1,0 +1,7 @@
+[Unit]
+Description=krew-hermes-update-snooze: the update box's Not now - the box stays quiet for a day
+
+[Service]
+Type=oneshot
+Environment=KREW_HOME={krew_home}
+ExecStart={python} {krew}/scripts/krew-hermes-update.py snooze

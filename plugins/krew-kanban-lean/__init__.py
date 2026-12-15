@@ -17,8 +17,9 @@ and no override capability is granted: the plugin declares the toolset
 (`create_custom_toolset`) and thins the built-in entries' schema dicts in
 place, which `registry.get_definitions` reads live.
 
-krew patch 50 makes a dispatcher-spawned worker whose profile lists `kanban_lean` keep this kit (the
-framework otherwise appends the full `kanban` toolset for every worker).
+A dispatcher-spawned worker keeps this kit because its profile says `agent.disabled_toolsets:
+[krew_kanban_owner_only]`: the framework appends the full `kanban` toolset for every worker, then subtracts that
+list (this plugin declares the toolset: the verbs only the board owner uses). It replaced Hermes patch 50.
 Way back: `crew/scripts/kanban-lean.sh off` (pack + live: toolsets `kanban_lean`
 → `kanban`, plugin disabled). `on` is the reverse. Both are set-level edits.
 """
@@ -36,6 +37,11 @@ LEAN = (
     "kanban_attach", "kanban_attach_url", "kanban_heartbeat",
     "kanban_request_review", "kanban_request_changes", "kanban_link",
 )
+# The board owner's verbs (Hermes 1.0 added kanban_schedule; patch 50 kept a worker without it too). Hermes appends the whole built-in `kanban` toolset to every dispatcher-spawned
+# worker, then subtracts `agent.disabled_toolsets` last. A worker profile lists this toolset there and keeps exactly the
+# ten LEAN verbs, with no change to Hermes's own files (this replaced Hermes patch 50, part L8).
+OWNER_ONLY = ("kanban_create", "kanban_list", "kanban_unblock", "kanban_attachments", "kanban_schedule")
+OWNER_ONLY_TOOLSET = "krew_kanban_owner_only"
 TOOL_DESC_MAX = 160
 PROP_DESC_MAX = 90
 
@@ -159,6 +165,8 @@ def register(ctx) -> None:
     from toolsets import create_custom_toolset
     import tools.kanban_tools  # noqa: F401  (registers the built-ins first)
     create_custom_toolset(TOOLSET, "The worker's ten kanban verbs, thin (krew-kanban-lean).", tools=list(LEAN))
+    create_custom_toolset(OWNER_ONLY_TOOLSET, "The kanban verbs only the board owner uses; list it in a worker "
+                          "profile's agent.disabled_toolsets (krew-kanban-lean).", tools=list(OWNER_ONLY))
     if _multiplex_on():
         _register_keyed(registry)
         return

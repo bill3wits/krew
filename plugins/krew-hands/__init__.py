@@ -273,6 +273,7 @@ def register(ctx) -> None:
     # The hands child wears `skill_read` too (its lean kit), so the toolset is declared before the
     # nested return: only the `hands` TOOL is withheld from a child.
     declare_skill_read()
+    H.quiet_subdirectory_hints()      # the child's HERMES_SUBDIRECTORY_HINTS=0 (was Hermes patch 120)
     # krew_docs registers in the child too: the hands child is where she looks things up.
     register_docs(ctx)
     if os.environ.get("KREW_HANDS_NESTED", "").strip().lower() in (

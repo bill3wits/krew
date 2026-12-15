@@ -61,6 +61,7 @@ def _declare_empty() -> None:
 
 
 def register(ctx) -> None:
+    S.keep_eager_tools()          # tools.tool_search.eager (was Hermes patch 130)
     who = profile_of(ctx)
     if not who or not profile_on(who):
         _declare_empty()

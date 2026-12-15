@@ -23,6 +23,8 @@ def test_install_into_a_fresh_home(tmp_path):
     r = run("--hermes-home", str(hh), "--krew-home", str(kh), "--souls", "crissa,ada,bash:bash-2")
     assert r.returncode == 0, r.stderr
     for p in sorted((ROOT / "plugins").iterdir()):
+        if p.name == "krew-searxng":
+            continue  # a web-search provider: krew-install --search places it at plugins/web/krew-searxng (part L8; tests/test_krew_search_migrate.py, test_local_services.py)
         if (p / "plugin.yaml").exists():
             assert (hh / "plugins" / p.name / "plugin.yaml").exists()
             assert not list((hh / "plugins" / p.name).rglob("__pycache__"))

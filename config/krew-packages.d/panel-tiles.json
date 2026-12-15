@@ -31,7 +31,9 @@
       "optional_imports": [
         "hermes_yaml",
         "yaml",
-        "ruamel"
+        "ruamel",
+        "hermes_cli",
+        "tools"
       ]
     },
     "panel-tiles-install": {

@@ -1,0 +1,50 @@
+# why: A plugin can mark specific READ-ONLY calls of its own tools parallel-safe (a predicate on the call's arguments), so a tool whose reads and writes share one name admits its reads only. Inert until a plugin registers; HERMES_PLUGIN_PARALLEL_SAFE=0 switches it off.
+# tests: 
+# upstream: candidate
+# base: hermes-agent f2408d72c978 (v1.0.0-53-gf2408d72c97)
+# recut: the helper block is re-placed before _batch_admission (the file moved around it); the admission hunk applies as before. Upstream still has no plugin hook (only its own MCP opt-in), so the purpose stands.
+
+diff --git a/agent/tool_dispatch_helpers.py b/agent/tool_dispatch_helpers.py
+index c7a5e0dc2ca..38278510f5f 100644
+--- a/agent/tool_dispatch_helpers.py
++++ b/agent/tool_dispatch_helpers.py
+@@ -182,6 +182,30 @@ def _peel_bridge_call(tool_name: str, function_args: dict) -> tuple[str, dict]:
+         return tool_name, function_args
+ 
+ 
++# krew patch 200: a plugin may mark specific READ-ONLY calls of its own tools parallel-safe. The predicate sees the
++# call's arguments, so a tool whose reads and writes share one name (an ``action`` argument) can admit its reads only.
++# Nothing is admitted unless a plugin registers; a predicate that raises or returns falsy keeps the call a sequential
++# barrier, exactly as before. Kill: HERMES_PLUGIN_PARALLEL_SAFE=0.
++_PLUGIN_PARALLEL_SAFE: dict = {}
++
++
++def register_plugin_parallel_safe(tool_name: str, predicate) -> None:
++    """Admit ``tool_name`` calls for which ``predicate(args: dict) -> bool`` is true to a parallel batch."""
++    _PLUGIN_PARALLEL_SAFE[str(tool_name)] = predicate
++
++
++def _plugin_parallel_safe(tool_name: str, function_args: dict) -> bool:
++    if os.environ.get("HERMES_PLUGIN_PARALLEL_SAFE", "1").strip().lower() in ("0", "false", "no", "off"):
++        return False
++    pred = _PLUGIN_PARALLEL_SAFE.get(tool_name)
++    if pred is None:
++        return False
++    try:
++        return bool(pred(dict(function_args)))
++    except Exception:  # noqa: BLE001 - a broken predicate is a barrier, never a crash
++        return False
++
++
+ def _batch_admission(tool_call, execution_cwd: Optional[Path]) -> tuple[str, list[Path], bool] | None:
+     """Classify one call for the planner: ``None`` = sequential barrier, else
+     ``(effective_name, scoped_paths, is_writer)`` (empty paths = unscoped parallel-safe)."""
+@@ -209,6 +233,8 @@ def _batch_admission(tool_call, execution_cwd: Optional[Path]) -> tuple[str, lis
+         return (name, scoped, name in _PATH_SCOPED_WRITERS) if scoped else None
+     if name in _PARALLEL_SAFE_TOOLS or name in _PARALLEL_SAFE_BRIDGE_LOOKUPS or _is_mcp_tool_parallel_safe(name):
+         return name, [], False
++    if _plugin_parallel_safe(name, args):
++        return name, [], False
+     return None
+ 
+ 

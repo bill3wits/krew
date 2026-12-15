@@ -92,7 +92,10 @@
       "agent": {
         "max_turns": 40,
         "reasoning_effort": "high",
-        "verify_on_stop": true
+        "verify_on_stop": true,
+        "disabled_toolsets": [
+          "krew_kanban_owner_only"
+        ]
       },
       "delegation": {
         "max_spawn_depth": 2,
@@ -155,7 +158,10 @@
       "agent": {
         "max_turns": 45,
         "reasoning_effort": "high",
-        "verify_on_stop": false
+        "verify_on_stop": false,
+        "disabled_toolsets": [
+          "krew_kanban_owner_only"
+        ]
       },
       "delegation": {
         "max_spawn_depth": 2,
@@ -219,7 +225,10 @@
       "agent": {
         "max_turns": 80,
         "reasoning_effort": "low",
-        "verify_on_stop": true
+        "verify_on_stop": true,
+        "disabled_toolsets": [
+          "krew_kanban_owner_only"
+        ]
       },
       "delegation": {
         "max_spawn_depth": 2,
@@ -283,7 +292,10 @@
       "agent": {
         "max_turns": 80,
         "reasoning_effort": "high",
-        "verify_on_stop": true
+        "verify_on_stop": true,
+        "disabled_toolsets": [
+          "krew_kanban_owner_only"
+        ]
       },
       "delegation": {
         "max_concurrent_children": 20,
@@ -355,7 +367,10 @@
       "agent": {
         "max_turns": 8,
         "reasoning_effort": "low",
-        "verify_on_stop": false
+        "verify_on_stop": false,
+        "disabled_toolsets": [
+          "krew_kanban_owner_only"
+        ]
       },
       "delegation": {
         "max_spawn_depth": 0,
@@ -594,6 +609,9 @@
       "lila",
       "steward",
       "vera"
+    ],
+    "krew-decompose": [
+      "main"
     ]
   },
   "skills": {

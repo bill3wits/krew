@@ -26,6 +26,13 @@ header (why, card, upstream PR, tests). The tree is origin/main + the queue.
             queue's last-update.json, full output under ~/.hermes/logs.
             --dry-run shows the plan.
 
+RETIRED 12-12 (k29 part L6): `update` is no longer a road. The one update routine is scripts/krew-hermes-update.py (`check`,
+`pull`; the maker's `candidate`): it stays on Krew's tested list, takes Krew's patches out and puts the listed series back,
+and never runs Hermes's own `hermes update` (which moves the checkout off the version the patches were proved on). Two roads
+that move the checkout would race each other. `status`, `verify`, `capture` and the stack check stay: the restart window, the
+daily, the pin check and the kit re-apply read them. `update` here refuses with that pointer; KREW_HERMES_TREE_LEGACY_UPDATE=1
+runs the old code once for a person who must (the tests of that code call update() directly).
+
 A patch retires when its upstream PR merges: `git apply --check` then reports
 "already in tree" and `status` says retire it.
 """
@@ -766,6 +773,12 @@ def main(argv: list[str] | None = None) -> int:
         p = capture(a.name, a.paths, base=a.base, why=a.why, card=a.card, pr=a.pr, tests=a.tests)
         print(f"captured {p} ({len(patch_files(p.read_text()))} file(s))"); return 0
     if a.cmd == "update":
+        if os.environ.get("KREW_HERMES_TREE_LEGACY_UPDATE", "0") != "1":
+            print("hermes-tree update is retired: Krew has ONE update routine, scripts/krew-hermes-update.py.\n"
+                  "  see the plan:   python3 scripts/krew-hermes-update.py pull        (no --yes: changes nothing)\n"
+                  "  do it:          python3 scripts/krew-hermes-update.py pull --yes\n"
+                  "  (KREW_HERMES_TREE_LEGACY_UPDATE=1 runs this script's old `hermes update` road once.)", file=sys.stderr)
+            return 6
         return update(dry_run=a.dry_run)
     return 2
 

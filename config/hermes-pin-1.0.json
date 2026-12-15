@@ -1,0 +1,138 @@
+{
+  "about": "Krew's patch series for Hermes Agent main at f2408d72c978 (v1.0.0-53). Files are under patches/hermes-1.0/. Same purposes as the 0.21.4 series; each re-cut says what moved in its '# recut:' header line.",
+  "repo": "https://github.com/NousResearch/hermes-agent.git",
+  "commit": "f2408d72c9782f60a55f0dc4264090b5b80c7a4e",
+  "describe": "v1.0.0-53-gf2408d72c97",
+  "version": "1.0.0",
+  "python": ">=3.14",
+  "patches": [
+    {
+      "file": "hermes-1.0/170-kanban-dashboard-board-fallback.patch",
+      "sha256": "55422bfcfd2fa59e2d462271fa0020ddf872ba2128c9fcf839a432088cb8f856",
+      "tests": [
+        "tests/plugins/test_kanban_dashboard_board_fallback.py"
+      ],
+      "stays_because": "a dashboard page's own code; no setting or plugin reaches it",
+      "upstream_draft": "UPSTREAM-PR-DRAFTS-HERMES-20261212/02-kanban-dashboard-board-fallback"
+    },
+    {
+      "file": "hermes-1.0/20-kanban-protocol-violation-limit.patch",
+      "sha256": "aad30bfb8b289efaedee7b70efb530757ae24d098eb2cc86570f73bb5bb7c3a4",
+      "tests": [
+        "tests/hermes_cli/test_kanban_protocol_violation_limit.py"
+      ],
+      "stays_because": "a per-task max_retries exists but cards the decomposer or a person makes do not carry it; the only other route pokes a private constant",
+      "upstream_draft": "UPSTREAM-PR-DRAFTS-HERMES-20261212/01-kanban-protocol-violation-limit"
+    },
+    {
+      "file": "hermes-1.0/200-plugin-parallel-safe.patch",
+      "sha256": "ec35a3b4a2304ca1ac3d636cde7322deae83065d18b6f20f9deecd40e04a9b91",
+      "tests": [],
+      "stays_because": "needs a hook in Hermes's batch planner; crissa-hands turns parallel board reads on by default",
+      "upstream_draft": "UPSTREAM-PR-DRAFTS-HERMES-20261212/05-plugin-parallel-safe-reads"
+    },
+    {
+      "file": "hermes-1.0/210-bot-desktop-private-runtime.patch",
+      "sha256": "630f060f15c77a08f3f0b0966231fa055cf48d500c363df8aa0f3d16a6e1d06c",
+      "tests": [
+        "tests/bots/desktop/test_bot_desktop_launcher_seed.py",
+        "tests/bots/desktop/test_bot_desktop_launcher_xvnc.py",
+        "tests/bots/desktop/test_bot_desktop_runtime.py",
+        "tests/bots/desktop/test_bot_desktop_private_runtime.py"
+      ],
+      "stays_because": "the launcher script is Hermes's; no setting or wrapper reaches the folder it uses",
+      "upstream_draft": "UPSTREAM-PR-DRAFTS-HERMES-20261212/04-bot-desktop-private-runtime"
+    },
+    {
+      "file": "hermes-1.0/230-dashboard-update-krew-managed.patch",
+      "sha256": "e4f39f64d1f81a41eaeefcd2bf33b30f5f934ab58fd4a3725f223e77e67d0adb",
+      "tests": [
+        "tests/hermes_cli/test_dashboard_update_krew_managed.py"
+      ],
+      "stays_because": "the dashboard's Update key has no setting that leaves config saves alone (HERMES_MANAGED blocks those too)",
+      "upstream_draft": "UPSTREAM-PR-DRAFTS-HERMES-20261212/03-dashboard-update-managed-env"
+    },
+    {
+      "file": "hermes-1.0/240-network-outcalls-switch.patch",
+      "sha256": "1023c51c78b4ffff43502866e6e47e467f5e5df3cff9a846a49178171217239d",
+      "tests": [
+        "tests/agent/test_network_outcalls_switch.py"
+      ],
+      "stays_because": "the settings alone leave a hole: a `hermes` started by hand in a shell without the two environment lines phones out even in a fully keyed profile (the dependency sync at launch, the plugin lookups); the patch makes the keys in config.yaml enough, and a profile made later follows the root",
+      "upstream_draft": "UPSTREAM-PR-DRAFTS-HERMES-20261212/06-network-outcalls-switch (pair 240 + 250, a draft is written only if the foreman keeps them)"
+    },
+    {
+      "file": "hermes-1.0/250-network-outcalls-inherit.patch",
+      "sha256": "91211664a69a44a0b633985a161e0f534a6e6836e6de4b583517d7c97ad69281",
+      "tests": [
+        "tests/agent/test_network_outcalls_inherit.py"
+      ],
+      "stays_because": "the settings alone leave a hole: a `hermes` started by hand in a shell without the two environment lines phones out even in a fully keyed profile (the dependency sync at launch, the plugin lookups); the patch makes the keys in config.yaml enough, and a profile made later follows the root",
+      "upstream_draft": "UPSTREAM-PR-DRAFTS-HERMES-20261212/06-network-outcalls-switch (pair 240 + 250, a draft is written only if the foreman keeps them)"
+    }
+  ],
+  "retired": [
+    {
+      "file": "140-cron-worker-bootstrap.patch",
+      "why": "Hermes carries its own fix: cron/__init__.py boots the worker through cron/worker_bootstrap.py (upstream commit 308072df899, an ancestor of this commit)."
+    },
+    {
+      "file": "150-npm-vuln-clear.patch",
+      "why": "Hermes moved from npm to pnpm; pnpm-workspace.yaml and pnpm-lock.yaml now carry newer fixed versions of every package this patch bumped (yaml 2.9.1, vitest 4.1.12, undici 7.30.1, postcss 8.5.29, fast-uri 3.1.9, word-wrap 1.2.5); there is no package-lock.json to patch."
+    },
+    {
+      "file": "180-brace-expansion-5012.patch",
+      "why": "pnpm-workspace.yaml overrides brace-expansion to 5.0.12, the version the patch wanted."
+    },
+    {
+      "file": "190-undici-6290.patch",
+      "why": "pnpm-workspace.yaml overrides undici@^6 to 6.29.1 (patch wanted 6.29.0) and undici@^7 to 7.30.1."
+    },
+    {
+      "file": "110-kanban-test-isolation.patch",
+      "why": "Test-only: it guarded Hermes's own test suite from writing fixture cards into a live board when someone ran that suite from inside a worker. Krew never runs Hermes's tests on a person's install (its own tests are Krew's), so nothing at run time depended on it.",
+      "setting": "none needed at run time; to run Hermes's own tests in a worker, point HERMES_KANBAN_HOME at a scratch folder"
+    },
+    {
+      "file": "160-toolset-cache-custom-names.patch",
+      "why": "A cosmetic race: the CLI's unknown-toolset check could report a custom toolset (krew-hands' skill_read) as a typo before plugin discovery finished. On the stock tree with the cache file deleted, three starts of the crissa and judge profiles printed no such warning (part L8 proof).",
+      "setting": "none needed: the warning did not appear on the stock tree"
+    },
+    {
+      "file": "161-test-plugin-toolset-cache-custom-names.patch",
+      "why": "The regression test for patch 160 (the cosmetic toolset-cache warning); it goes with that patch.",
+      "setting": "none needed (see patch 160)"
+    },
+    {
+      "file": "220-searxng-query-guard.patch",
+      "why": "Moved out of Hermes into Krew's own plugin krew-searxng: Hermes loads a user-made web-search provider from <home>/plugins/web/ (developer guide, web-search provider plugins). The 266-line guard moved byte for byte; its 21 cases pass against the plugin on the stock tree (part L8 step 2a).",
+      "setting": "plugins/krew-searxng (provider searxng-krew) + web.search_backend: searxng-krew + plugins.enabled web/krew-searxng, written by the search step of the installer"
+    },
+    {
+      "file": "50-kanban-lean-spawn.patch",
+      "why": "A worker kept the ten-verb kanban kit because the patch stopped Hermes appending the whole built-in kanban toolset to a profile that lists kanban_lean. Hermes appends it, then subtracts agent.disabled_toolsets last; krew-kanban-lean now declares the toolset krew_kanban_owner_only (create, list, unblock, attachments, schedule) and each lean worker profile lists it there. On a stock tree a worker selects exactly the ten verbs (part L8 step 2b).",
+      "setting": "agent.disabled_toolsets: [krew_kanban_owner_only] in each worker profile (crew/config/profile-kit.json; the installer also adds it to a kept profile)"
+    },
+    {
+      "file": "70-kanban-sticky-park-cap-ceiling.patch",
+      "why": "The ceiling on the auto-decomposer (a board with N cards in flight is skipped) now lives in Krew's plugin krew-decompose, which runs Hermes's own decomposer from the on_kanban_dispatch_tick hook and holds a board at the ceiling. Differences: switched by kanban.krew_auto_decompose (Hermes's own auto_decompose stays false), and the children are dispatched on the next tick, not the same one (part L8 step 2c).",
+      "setting": "plugin krew-decompose + kanban.krew_auto_decompose / kanban.decompose_wip_ceiling in the default profile"
+    },
+    {
+      "file": "75-kanban-decompose-depth.patch",
+      "why": "The depth rule (a card the machinery made is promoted whole, never split again) is the same plugin krew-decompose: it checks the creator, the reframe title and the 'Not for decomposition' note before any model call and promotes with Hermes's own specify_triage_task (part L8 step 2c).",
+      "setting": "plugin krew-decompose (KREW_DECOMPOSE_DEPTH=0 turns the rule off)"
+    },
+    {
+      "file": "120-subdirectory-hints-switch.patch",
+      "why": "The krew-hands plugin (loaded in the hands child) makes Hermes's hint tracker return nothing when HERMES_SUBDIRECTORY_HINTS=0, so a file read never appends an AGENTS.md. Hermes appends the hint after every tool hook, so the tracker's one method is where it is done; on a stock tree a read in a subfolder with an AGENTS.md returns the hint without the plugin and nothing with it (part L8 step 3).",
+      "setting": "plugins/krew-hands (quiet_subdirectory_hints) + the child's HERMES_SUBDIRECTORY_HINTS=0, which krew-hands already sets"
+    },
+    {
+      "file": "130-tool-search-eager-list.patch",
+      "why": "krew-board and krew-docs wrap the one Hermes function that decides whether a tool may be deferred, and answer 'no' for the tools a profile names in tools.tool_search.eager. On a stock tree the named plugin tool stays in the array and a plugin tool beside it still defers (part L8 step 3).",
+      "setting": "tools.tool_search.eager in config.yaml + krew_settings.keep_eager_tools() called by krew-board and krew-docs"
+    }
+  ],
+  "series_dir": "hermes-1.0"
+}

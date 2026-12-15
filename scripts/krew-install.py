@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -57,7 +58,10 @@ IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache")
 
 
 def plugins(only: set[str] | None) -> list[Path]:
-    out = [p for p in sorted((REPO / "plugins").iterdir()) if (p / "plugin.yaml").is_file()]
+    # a web-search provider plugin (krew-searxng, `provides_web_providers`) is not placed beside the others: Hermes
+    # finds it under plugins/web/, and the search step (krew_install_local.point_profiles) places it there
+    out = [p for p in sorted((REPO / "plugins").iterdir()) if (p / "plugin.yaml").is_file()
+           and not re.search(r"(?m)^provides_web_providers:", (p / "plugin.yaml").read_text(encoding="utf-8"))]
     if only:
         unknown = only - {p.name for p in out}
         if unknown:

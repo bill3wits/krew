@@ -28,7 +28,25 @@ import time
 import urllib.request
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))  # krew_hermes: where Hermes lives
+
+
+def _krew_lib() -> str | None:
+    """Where krew_hermes.py is. Run from the repo, it is crew/lib beside this script's folder. Installed as a profile's
+    monitor script ($HERMES_HOME/profiles/crissa/scripts/, a COPY of this file) there is no lib beside it: Hermes's cron
+    runs it as-is and `import krew_hermes` failed every tick ("No module named 'krew_hermes'", every 11 minutes from
+    2026-12-10 on a real install, k29). The installed crew/lib under krew's home holds the same file."""
+    here = Path(__file__).resolve()
+    home = Path(os.path.expanduser(os.environ.get("KREW_HOME") or "~/.krew"))
+    for c in (here.parents[1] / "lib", Path(os.path.expanduser(os.environ.get("KREW_CREW_LIB") or "/nonexistent")),
+              home / "crew" / "lib", Path.home() / ".krew" / "crew" / "lib"):
+        if (c / "krew_hermes.py").is_file():
+            return str(c)
+    return None
+
+
+_LIB = _krew_lib()
+if _LIB:
+    sys.path.insert(0, _LIB)  # krew_hermes: where Hermes lives
 import krew_hermes as KH  # noqa: E402
 
 

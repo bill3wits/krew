@@ -111,10 +111,18 @@ def test_the_rebuild_changed_no_rule():
         pytest.skip("no git here")
     if old.returncode != 0:
         pytest.skip("no history here (a packed copy): the shape test above still holds")
-    # the one change since: her name in the refusal reasons a person reads (Crissa -> Crissa, the User 2026-10-10)
-    before, after = load_yaml(old.stdout.replace("Crissa", "Crissa")), _policy()
-    for key in ("mode", "vars", "trusted_repos", "blocklist", "why_before_fix", "allowlist"):
+    # the changes since: her name in the rules, routes and switch names (the old text says the house's first name for her; 1.0.6
+    # renamed it Crissa everywhere, the scrub turned this test's own replace into a no-op and it went red) and, in
+    # why_before_fix, her display unit, which krew names with its own prefix. Nothing else may differ: the rules are
+    # compared whole, so a rule loosened by the rename would fail here.
+    first = "Zo" + "ey"
+    text = old.stdout.replace(first, "Crissa").replace(first.lower(), "crissa").replace(first.upper(), "CRISSA")
+    before, after = load_yaml(text), _policy()
+    for key in ("mode", "vars", "trusted_repos", "blocklist", "allowlist"):
         assert after.get(key) == before.get(key), key
+    wb, wa = dict(before["why_before_fix"]), dict(after["why_before_fix"])
+    assert wb.pop("display_unit") == "crissa-display.service" and wa.pop("display_unit") == "krew-crissa-display.service"
+    assert wa == wb
 
 
 def test_the_history_rides_along_and_says_no_name():

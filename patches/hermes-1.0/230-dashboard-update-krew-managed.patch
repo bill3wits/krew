@@ -1,0 +1,61 @@
+# why: Krew owns the Hermes version: its patches were proved on its tested list only (config/hermes-tested.json), and the dashboard's Update key runs `hermes update`, which moves the checkout off it. The dashboard now reports updates as managed outside (the Update key is off and the refusal names Krew's own 'update available' box). KREW_UPDATES_MANAGED=0 gives the dashboard its key back. `hermes update` on the command line is not changed: Krew's check flags a checkout moved that way.
+# tests: tests/hermes_cli/test_dashboard_update_krew_managed.py
+# upstream: policy; keep local
+# base: hermes-agent f2408d72c978 (v1.0.0-53-gf2408d72c97)
+# recut: applies on f2408d72 (context lines of the message constant moved by one line; no 3-way needed once regenerated).
+
+diff --git a/hermes_cli/web_routers/actions.py b/hermes_cli/web_routers/actions.py
+index ca99a129eb1..99391ee79ec 100644
+--- a/hermes_cli/web_routers/actions.py
++++ b/hermes_cli/web_routers/actions.py
+@@ -69,7 +69,10 @@ _ACTION_LOG_TAIL_MAX_CHUNK_BYTES = 64 * 1024
+ _UPDATE_ACTION_COMPLETED_RE = re.compile(r"^=== hermes-update completed ([0-9a-f]{32}) ===$")
+ _UPDATE_ACTION_STARTED_RE = re.compile(r"^=== hermes-update started .* ([0-9a-f]{32}) ===$")
+ 
+-_MANAGED_EXTERNALLY_MESSAGE = "Hermes updates are managed outside this dashboard in containerized environments."
++_MANAGED_EXTERNALLY_MESSAGE = (
++    "Hermes updates are managed outside this dashboard: by the container's launcher, or by Krew "
++    "(use Krew's 'update available' box; KREW_UPDATES_MANAGED=0 gives this dashboard its Update key back)."
++)
+ 
+ # Per-kind dashboard error codes the UI keys on, by admission-refusal code.
+ _UPDATE_REFUSAL_ERROR_CODES = {
+diff --git a/hermes_cli/web_server_files.py b/hermes_cli/web_server_files.py
+index dcd103ddca2..169833d36bd 100644
+--- a/hermes_cli/web_server_files.py
++++ b/hermes_cli/web_server_files.py
+@@ -393,7 +393,13 @@ def _dashboard_local_update_managed_externally() -> bool:
+     ``git`` install (bind-mounted checkout, e.g. the hermes-webui image), where
+     the update button is the correct path. pip stays blocked in containers: its
+     apply path mutates the running container filesystem.
++
++    Krew (2026-12-12): Krew owns the Hermes version here: its patches are proved on its tested list
++    only, and ``hermes update`` moves a checkout off it. Krew's own "update available: pull update?"
++    box is the road, so the dashboard's Update key is off unless KREW_UPDATES_MANAGED=0.
+     """
++    if os.environ.get("KREW_UPDATES_MANAGED", "1").strip().lower() not in ("0", "false", "no", "off"):
++        return True
+     from hermes_cli.web_server import PROJECT_ROOT
+     from hermes_cli.config import detect_install_method
+     if _default_hermes_root_is_opt_data():
+diff --git a/tests/hermes_cli/test_dashboard_update_krew_managed.py b/tests/hermes_cli/test_dashboard_update_krew_managed.py
+new file mode 100644
+index 00000000000..cbd7c1145a8
+--- /dev/null
++++ b/tests/hermes_cli/test_dashboard_update_krew_managed.py
+@@ -0,0 +1,15 @@
++"""Krew owns the Hermes version: the dashboard's own Update key is off unless KREW_UPDATES_MANAGED=0."""
++from hermes_cli import web_server_files as wsf
++
++
++def test_dashboard_update_is_managed_by_krew_by_default(monkeypatch):
++    monkeypatch.delenv("KREW_UPDATES_MANAGED", raising=False)
++    assert wsf._dashboard_local_update_managed_externally() is True
++
++
++def test_krew_updates_managed_zero_gives_the_key_back(monkeypatch):
++    monkeypatch.setenv("KREW_UPDATES_MANAGED", "0")
++    monkeypatch.setattr(wsf, "_default_hermes_root_is_opt_data", lambda: False)
++    import hermes_constants
++    monkeypatch.setattr(hermes_constants, "is_container", lambda: False)
++    assert wsf._dashboard_local_update_managed_externally() is False

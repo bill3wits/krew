@@ -1,0 +1,11 @@
+[Unit]
+Description=krew-hermes-check at Krew's start and every 6 hours: is the installed Hermes on the tested list? (off switch: {krew_home}/hermes-update-notice.off)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=6h
+AccuracySec=1min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

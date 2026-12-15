@@ -77,6 +77,7 @@ def _audit(ctx) -> str:
 
 
 def register(ctx) -> None:
+    S.keep_eager_tools()          # tools.tool_search.eager (was Hermes patch 130)
     def team_board(*args, **kwargs):
         st = S.load("board")
         return B.team_board(B.params(args, kwargs), cli=_cli,

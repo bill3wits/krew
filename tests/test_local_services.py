@@ -268,7 +268,8 @@ def test_search_fetches_the_pinned_commit_and_points_every_profile_at_it(tmp_pat
     url = f"http://127.0.0.1:{PINS['searxng']['port']}"
     for home in (hh, hh / "profiles" / "ada", hh / "profiles" / "bash"):
         cfg = (home / "config.yaml").read_text()
-        assert "search_backend: searxng" in cfg and "keyless_fallback: false" in cfg and "keyless_rescue: false" in cfg
+        assert "search_backend: searxng-krew" in cfg and "keyless_fallback: false" in cfg and "keyless_rescue: false" in cfg
+        assert "- web/krew-searxng" in cfg and (home / "plugins" / "web" / "krew-searxng" / "provider.py").is_file()
         assert L.read_env(home / ".env")["SEARXNG_URL"] == url
     ada = (hh / "profiles" / "ada" / "config.yaml").read_text()
     assert "extract_char_limit: 8000" in ada and ada.count("web:") == 1       # her other web keys are kept
@@ -298,10 +299,10 @@ def test_no_fetch_switch_refuses_downloads(tmp_path, monkeypatch):
 
 
 def test_web_block_adds_or_merges():
-    assert "web:\n" in L.web_block("model: {}\n") and "search_backend: searxng" in L.web_block("model: {}\n")
+    assert "web:\n" in L.web_block("model: {}\n") and "search_backend: searxng-krew" in L.web_block("model: {}\n")
     t = "a: 1\nweb:\n  backend: firecrawl\n  search_backend: tavily\nb: 2\n"
     out = L.web_block(t)
-    assert "search_backend: searxng" in out and "tavily" not in out and "backend: firecrawl" in out
+    assert "search_backend: searxng-krew" in out and "tavily" not in out and "backend: firecrawl" in out
     assert out.endswith("b: 2\n") and L.web_block(out) == out
 
 

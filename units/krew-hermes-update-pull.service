@@ -1,0 +1,7 @@
+[Unit]
+Description=krew-hermes-update-pull: the update box's Yes - patches off, the tested Hermes fetched and checked out, patches on, test, then the lookup re-read
+
+[Service]
+Type=oneshot
+Environment=KREW_HOME={krew_home}
+ExecStart={python} {krew}/scripts/krew-hermes-update.py pull --yes

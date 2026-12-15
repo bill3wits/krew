@@ -93,7 +93,7 @@ def test_every_tile_is_one_the_panel_reads(T):
     for x in T.manifest({})["tiles"]:
         assert any(x.get(k) for k in KINDS) and isinstance(x.get("label"), str) and x["label"], x
         assert not set(x) - {"unit", "match", "href", "status", "stale_s", "label", "port", "scope",
-                             "id", "section", "run", "off"}, x        # the last four: docs/PANEL-CONTRACT.md (v1 ignores them)
+                             "id", "section", "run", "off", "not_now"}, x        # the last five: docs/PANEL-CONTRACT.md (v1 ignores them)
         if x.get("section") == "krew services":
             assert x["run"] == {"unit": x["unit"]} and set(x["off"]) in ({"file"}, {"unit"}), x
         elif x.get("section") == "modes":

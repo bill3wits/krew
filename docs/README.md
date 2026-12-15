@@ -29,6 +29,12 @@ Crissa Wall. Every page here, with what it is for:
 | [../souls/README.md](../souls/README.md) | the crew's profiles and their SOUL templates |
 | [SKILLS.md](SKILLS.md) | every skill, by package |
 
+## Making krew
+
+| page | what is in it |
+|---|---|
+| [WHEN-HERMES-RELEASES.md](WHEN-HERMES-RELEASES.md) | the maker's steps when Hermes releases: try the patch series on the new commit, re-cut, outcall audit, the fenced team run, list the entry |
+
 ## Releases and licence
 
 | page | what is in it |

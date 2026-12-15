@@ -127,7 +127,8 @@ def test_a_persons_own_fallback_retries_and_endpoint_are_theirs(tmp_path):
     other = OLD.replace(CREW, "http://other-host.example:1234/v1")
     cfg.write_text(other)
     init.write_profiles(hh, CREW, "crew", "K", "", lambda *_: None, dry=False, brains=brains, docker=False)
-    assert cfg.read_text() == other
+    # their endpoint and file stay theirs; the one line a worker's lean kit now needs (part L8, patch 50 retired) is merged in
+    assert cfg.read_text() == other.replace("agent:\n", "agent:\n  disabled_toolsets: [krew_kanban_owner_only]\n", 1)
 
 
 def test_an_old_front_door_on_crew_goes_to_ops(tmp_path):

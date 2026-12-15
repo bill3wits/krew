@@ -8,7 +8,9 @@
     python3 scripts/krew-patch.py test   [--hermes DIR] [--python PY]   run each patch's own tests
 
 DIR defaults to $HERMES_TREE, else ~/.hermes/hermes-agent. The pin (commit, patch list, sha256 of every
-patch) is config/hermes-pin.json. Refusals, each with what to do instead, and nothing changed:
+patch) is the pin file of the tested-list entry whose commit the checkout is at (config/hermes-tested.json:
+config/hermes-pin.json for 0.21.4, config/hermes-pin-1.0.json for 1.0.0-53); a checkout at no listed commit is
+judged against config/hermes-pin.json, and `--pin <entry id or pin file>` names one. Refusals, each with what to do instead, and nothing changed:
   - DIR is not a git checkout of Hermes Agent;
   - HEAD is not the pinned commit (another Hermes version: the patches were proved on the pin only);
   - the checkout has local changes (apply needs a clean tree, so revert can restore it exactly);
@@ -36,6 +38,8 @@ import krew_hermes as KH  # noqa: E402  where Hermes lives
 
 REPO = Path(__file__).resolve().parent.parent
 PIN_FILE = REPO / "config" / "hermes-pin.json"
+DEFAULT_PIN_FILE = PIN_FILE
+TESTED_FILE = REPO / "config" / "hermes-tested.json"
 PATCHES = REPO / "patches"
 STATE = "krew-patches.json"
 
@@ -47,6 +51,36 @@ class Refuse(SystemExit):
 
 def pin() -> dict:
     return json.loads(PIN_FILE.read_text(encoding="utf-8"))
+
+
+def _tested_list() -> dict:
+    try:
+        return json.loads(Path(os.environ.get("KREW_HERMES_TESTED") or TESTED_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"entries": []}
+
+
+def pin_for(d: Path | None, which: str | None = None) -> dict:
+    """The pin that judges checkout `d`. `which` names an entry id or a pin file. Else the tested-list entry whose
+    commit the checkout is at; else config/hermes-pin.json (the 0.21.4 pin, as before the list had a second entry).
+    A test that points PIN_FILE elsewhere keeps its own pin: the list is read only for the shipped pin file."""
+    lst = _tested_list()
+    if which:
+        for e in lst.get("entries", []):
+            if which in (e.get("id"), e.get("version"), e.get("pin_file")):
+                return json.loads((REPO / e["pin_file"]).read_text(encoding="utf-8"))
+        pf = Path(os.path.expanduser(which))
+        pf = pf if pf.is_absolute() else REPO / which
+        if pf.is_file():
+            return json.loads(pf.read_text(encoding="utf-8"))
+        ids = ", ".join(str(e.get("id")) for e in lst.get("entries", []))
+        raise Refuse(f"--pin {which}: no such tested entry or pin file (the list has: {ids or 'none'}).")
+    if d is not None and PIN_FILE == DEFAULT_PIN_FILE:
+        head = git(d, "rev-parse", "HEAD", check=False).stdout.decode().strip()
+        for e in lst.get("entries", []):
+            if head and e.get("commit") == head and e.get("pin_file"):
+                return json.loads((REPO / e["pin_file"]).read_text(encoding="utf-8"))
+    return pin()
 
 
 def git(d: Path, *args: str, check: bool = True, inp: bytes | None = None) -> subprocess.CompletedProcess:
@@ -80,7 +114,7 @@ def verify(d: Path, p: dict, *, need_clean: bool) -> str:
             f"{p['commit'][:12]} ({p['describe']}, version {p['version']}).\n"
             f"They were proved on that commit only, so they are not applied to any other.\n"
             f"Either check out the pin in a checkout you can spare:\n"
-            f"  git -C {d} fetch origin && git -C {d} checkout {p['commit']}\n"
+            f"  git -C {d} fetch {p['repo']} {p['commit']} && git -C {d} checkout {p['commit']}\n"
             f"or use the krew release made for your Hermes version.")
     for e in p["patches"]:
         f = PATCHES / e["file"]
@@ -88,7 +122,7 @@ def verify(d: Path, p: dict, *, need_clean: bool) -> str:
             raise Refuse(f"patch {e['file']} is missing from {PATCHES}.")
         got = hashlib.sha256(f.read_bytes()).hexdigest()
         if got != e["sha256"]:
-            raise Refuse(f"patch {e['file']} does not match its sha256 in {PIN_FILE.name} ({got[:12]} != "
+            raise Refuse(f"patch {e['file']} does not match its sha256 in the pin for Hermes {p['version']} ({got[:12]} != "
                          f"{e['sha256'][:12]}): the file was edited. Restore it from the krew repo.")
     if need_clean:
         dirty = git(d, "status", "--porcelain", "--untracked-files=no").stdout.decode().strip()
@@ -353,10 +387,13 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="krew-patch", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["check", "apply", "status", "revert", "test"])
     ap.add_argument("--hermes", help="the Hermes Agent checkout (default $HERMES_TREE or ~/.hermes/hermes-agent)")
+    ap.add_argument("--pin", help="a tested-list entry id (e.g. 0.21.4, 1.0.0-53) or a pin file; default: the entry "
+                    "whose commit the checkout is at")
     ap.add_argument("--python", default=sys.executable, help="python of the Hermes venv, for `test`")
     ap.add_argument("pytest_args", nargs="*", help="extra pytest arguments for `test` (after --)")
     a = ap.parse_args(argv)
-    d, p = hermes_dir(a.hermes), pin()
+    d = hermes_dir(a.hermes)
+    p = pin_for(d, a.pin)
     if a.cmd == "check":
         return cmd_check(d, p)
     if a.cmd == "apply":

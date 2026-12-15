@@ -40,7 +40,7 @@ platform_toolsets:
 
 tools:
   tool_search:
-    # Needs patch 130. Plugin tools this profile uses in most sessions stay loaded instead of deferred.
+    # Plugin tools this profile uses in most sessions stay loaded instead of deferred (krew-board and krew-docs read this list).
     eager: [team_board, team_time, krew_docs]
 
 # Memory (optional): the Hindsight plugin gives every profile one shared long memory. Install the plugin once
@@ -63,6 +63,19 @@ memory:
 # /p/<name>/v1, and the profile's own API_SERVER_KEY in its own .env (config/env.example); then restart the gateway.
 # gateway:
 #   multiplex_profiles: true
+# NO OUTCALLS (README, Outcalls): Hermes reaches out on its own to catalogues, update lists and plugin hubs;
+# under Krew each one is OFF (the master key `network.outcalls` is Hermes patches 240 / 250; the four Hermes-native keys
+# below are also pinned for every profile by the managed-scope folder $KREW_HOME/managed/config.yaml). One line each: what it would reach, why one might turn it back on.
+network:
+  outcalls: false                    # the master switch (Hermes patches 240 / 250): model catalogues, models.dev, PyPI, the plugin catalogue, the update check, the default-plugin fetch and the launch-time dependency sync: on = fresher model lists
+model_catalog:
+  enabled: false                     # hermes-agent.nousresearch.com + raw.githubusercontent.com model list every 20 min: on = new model names appear on their own
+updates:
+  check: false                       # git ls-remote / api.github.com at start: on = Hermes tells you a newer Hermes exists (Krew's own box does this on the tested list)
+plugins:
+  auto_update_check_hours: 0         # PyPI / git lookups for installed plugins: on = a plugin update note once a day
+security:
+  allow_lazy_installs: false         # github.com/NousResearch/hermes-official-plugins clones and package installs at start: on = Hermes's default plugins (google, qqbot, weixin ...) arrive by themselves
 # The board's dispatcher: ONE profile dispatches (the default profile under the host gateway: this block goes in
 # $HERMES_HOME/config.yaml; a named profile keeps dispatch_in_gateway: false). Ada orchestrates (decomposes,
 # assigns, routes); Steward is the dispatcher's default assignee: an undecomposed Ready card lands on him and he
@@ -79,10 +92,12 @@ kanban:
                                      #   for a card Crissa or a tool creates is board.default_assignee in krew.yaml (ada)
   max_in_progress: 3
   max_in_progress_per_profile: 2
-  auto_decompose: false              # OFF on a fresh install (Hermes's own default is on): true lets Ada split
-                                     #   every new card into children; README "Card generators" says when
+  auto_decompose: false              # Hermes's own decomposer: OFF here (its own default is on). Krew's guarded one is the
+                                     #   next key; README "Card generators" says when to turn it on
+  krew_auto_decompose: false         # OFF on a fresh install: true = the krew-decompose plugin splits triage cards into children
+                                     #   (keep auto_decompose false beside it), with the ceiling and the depth rule below
   auto_decompose_per_tick: 1
-  decompose_wip_ceiling: 150         # needs patch 70: the auto-decomposer skips a board with this many cards in flight; 0 = off
+  decompose_wip_ceiling: 150         # read by krew-decompose and by kanban-loop: a board with this many cards in flight is not decomposed; 0 = off
   dispatch_stale_timeout_seconds: 3600
   never_dispatch:
     - crissa

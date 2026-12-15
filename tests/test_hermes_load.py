@@ -46,7 +46,8 @@ def test_all_plugins_load_and_register(tmp_path):
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "krew-install.py"), "--hermes-home", str(hh)],
                        capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr
-    names = sorted(p.name for p in (ROOT / "plugins").iterdir() if (p / "plugin.yaml").exists())
+    names = sorted(p.name for p in (ROOT / "plugins").iterdir() if (p / "plugin.yaml").exists()
+                   and "provides_web_providers" not in (p / "plugin.yaml").read_text(encoding="utf-8"))   # krew-searxng lives under plugins/web/
     (hh / "config.yaml").write_text("plugins:\n  enabled: " + json.dumps(names) + "\n")
     p = subprocess.run([PY, "-c", PROBE], cwd=TREE, capture_output=True, text=True, env=env, timeout=300)
     assert p.returncode == 0, p.stderr[-4000:]

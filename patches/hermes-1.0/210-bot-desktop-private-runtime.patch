@@ -1,0 +1,106 @@
+# why: A Bot Desktop gets a PRIVATE XDG_RUNTIME_DIR inside its profile state dir, and stale FUSE mounts there are dropped at start. Inherited, the login session's runtime dir was where the desktop's gvfsd-fuse and document portal mounted on top of the human's own; a killed desktop left them dead and broke the human's document portal.
+# tests: tests/bots/desktop/test_bot_desktop_launcher_seed.py tests/bots/desktop/test_bot_desktop_launcher_xvnc.py tests/bots/desktop/test_bot_desktop_runtime.py tests/bots/desktop/test_bot_desktop_private_runtime.py
+# upstream: candidate
+# base: hermes-agent f2408d72c978 (v1.0.0-53-gf2408d72c97)
+# recut: the Bot Desktop moved from tools/bot_desktop/ to bots/desktop/ (the old folder keeps an identical stale copy of launcher.sh that Hermes does not run); same edit on the real launcher. Hermes tests moved to tests/bots/desktop/.
+# recut2 (2026-12-13, card c01-p210): XDG_RUNTIME_DIR added to PUBLISHED_KEYS in bots/desktop/sandbox_host.py, and tests/bots/desktop/test_bot_desktop_private_runtime.py added, both from upstream PR draft 04 (04-bot-desktop-private-runtime). Without them Hermes's own test_every_line_the_launcher_writes_is_read_back fails: the launcher publishes the key in the env file but the sandbox read-back drops it ("not a key the launcher writes").
+diff --git a/bots/desktop/launcher.sh b/bots/desktop/launcher.sh
+index 6e8ac864632..14eec2842f7 100755
+--- a/bots/desktop/launcher.sh
++++ b/bots/desktop/launcher.sh
+@@ -30,6 +30,16 @@ export XDG_DATA_HOME="${HERMES_BD_DATA_HOME:-$HERMES_BD_CONFIG_HOME/.local-share
+ export XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=XFCE
+ export GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb NO_AT_BRIDGE=1 GTK_A11Y=none
+ export LANG="${LANG:-C.UTF-8}"
++# Krew patch 210 (2026-10-04): a PRIVATE runtime dir inside this profile's state dir. Inherited, the
++# login session's /run/user/<uid> was where this desktop's gvfsd-fuse and xdg-document-portal mounted their FUSE
++# trees (gvfs, doc) - ON TOP of the human's own; when systemd SIGKILLed the desktop those mounts were left dead
++# ("Transport endpoint is not connected") and the human's own document portal failed to start. Published in the
++# env file, so every spawn for this profile lands in it too. Stale FUSE mounts from a killed run are dropped first.
++export XDG_RUNTIME_DIR="${HERMES_BD_RUNTIME_DIR:-$(dirname "$HERMES_BD_ENV_FILE")/runtime}"
++mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
++while read -r _ mnt _; do
++  case "$mnt" in "$XDG_RUNTIME_DIR"/*) fusermount3 -u -z "$mnt" 2>/dev/null || fusermount -u -z "$mnt" 2>/dev/null || true ;; esac
++done < /proc/mounts
+ # Inheriting a login session's bus/session manager yields "Another session manager is already
+ # running" / "Unable to contact settings server".
+ unset SESSION_MANAGER DBUS_SESSION_BUS_ADDRESS DISPLAY XAUTHORITY WAYLAND_DISPLAY
+@@ -335,8 +345,8 @@ trap 'kill "$XVNC_PID" $WATCH_PID 2>/dev/null || true' EXIT
+ dbus-run-session -- bash -c '
+   set -e
+   umask 077
+-  printf "DISPLAY=%s\nXAUTHORITY=%s\nDBUS_SESSION_BUS_ADDRESS=%s\nXDG_CONFIG_HOME=%s\nXDG_CACHE_HOME=%s\nXDG_DATA_HOME=%s\n" \
+-    "$DISPLAY" "$XAUTHORITY" "$DBUS_SESSION_BUS_ADDRESS" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" \
++  printf "DISPLAY=%s\nXAUTHORITY=%s\nDBUS_SESSION_BUS_ADDRESS=%s\nXDG_CONFIG_HOME=%s\nXDG_CACHE_HOME=%s\nXDG_DATA_HOME=%s\nXDG_RUNTIME_DIR=%s\n" \
++    "$DISPLAY" "$XAUTHORITY" "$DBUS_SESSION_BUS_ADDRESS" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_RUNTIME_DIR" \
+     > "$HERMES_BD_ENV_FILE.tmp" && mv -f "$HERMES_BD_ENV_FILE.tmp" "$HERMES_BD_ENV_FILE"
+   xfsettingsd --sm-client-disable --daemon 2>/dev/null || true
+   xfwm4 --compositor=off --sm-client-disable &
+diff --git a/bots/desktop/sandbox_host.py b/bots/desktop/sandbox_host.py
+index 88f1089d1e2..dd9d592922c 100644
+--- a/bots/desktop/sandbox_host.py
++++ b/bots/desktop/sandbox_host.py
+@@ -219,7 +219,7 @@ def _published(env: Any, rdir: str) -> dict[str, str]:
+ # dbus-run-session block); a test runs the launcher and reads its file back, so the two stay in step.
+ # Only these keys are read back.
+ PUBLISHED_KEYS = ("DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS", "XDG_CONFIG_HOME", "XDG_CACHE_HOME",
+-                  "XDG_DATA_HOME")
++                  "XDG_DATA_HOME", "XDG_RUNTIME_DIR")
+ _X_DISPLAY = re.compile(r":[0-9]+(\.[0-9]+)?")
+ _REPORTED_DROPS: set[str] = set()  # key names already logged as dropped (each is reported once per process)
+ _REPORTED_DROPS_MAX = 64
+diff --git a/tests/bots/desktop/test_bot_desktop_private_runtime.py b/tests/bots/desktop/test_bot_desktop_private_runtime.py
+new file mode 100644
+index 00000000000..4b36a6eab85
+--- /dev/null
++++ b/tests/bots/desktop/test_bot_desktop_private_runtime.py
+@@ -0,0 +1,49 @@
++"""The Bot Desktop gets a PRIVATE XDG_RUNTIME_DIR inside its profile state dir, never the login session's."""
++
++from __future__ import annotations
++
++import re
++import subprocess
++from pathlib import Path
++
++import pytest
++
++from bots.desktop import sandbox_host
++
++LAUNCHER = Path(__file__).resolve().parents[3] / "bots" / "desktop" / "launcher.sh"
++pytestmark = pytest.mark.platforms("linux")
++
++
++def _head(tmp_path: Path, extra_env: dict | None = None) -> str:
++    """Run only the launcher's environment preamble (up to the first line that needs the X tools) and print the dir."""
++    text = LAUNCHER.read_text(encoding="utf-8")
++    start = text.index("export XDG_RUNTIME_DIR=")
++    end = text.index("done < /proc/mounts") + len("done < /proc/mounts")
++    snippet = text[start:end]
++    env = {"PATH": "/usr/bin:/bin", "HERMES_BD_ENV_FILE": str(tmp_path / "state" / "env"),
++           "XDG_RUNTIME_DIR": "/run/user/1000"}
++    env.update(extra_env or {})
++    (tmp_path / "state").mkdir()
++    out = subprocess.run(["bash", "-c", snippet + '\nprintf "%s" "$XDG_RUNTIME_DIR"'], env=env, check=True,
++                         capture_output=True, text=True, timeout=20)
++    return out.stdout
++
++
++def test_the_runtime_dir_is_private_and_inside_the_profile_state_dir(tmp_path: Path) -> None:
++    got = _head(tmp_path)
++    assert got == str(tmp_path / "state" / "runtime")
++    assert (tmp_path / "state" / "runtime").is_dir()
++    assert oct((tmp_path / "state" / "runtime").stat().st_mode & 0o777) == "0o700"
++
++
++def test_an_explicit_runtime_dir_wins(tmp_path: Path) -> None:
++    mine = tmp_path / "mine"
++    assert _head(tmp_path, {"HERMES_BD_RUNTIME_DIR": str(mine)}) == str(mine)
++
++
++def test_the_runtime_dir_is_published_and_read_back() -> None:
++    text = LAUNCHER.read_text(encoding="utf-8")
++    assert re.search(r"XDG_RUNTIME_DIR=%s\\n", text), "the launcher writes the key into the env file"
++    assert "XDG_RUNTIME_DIR" in sandbox_host.PUBLISHED_KEYS
++    got = sandbox_host.parse_published("DISPLAY=:20\nXDG_RUNTIME_DIR=/tmp/x/runtime\n")
++    assert got == {"DISPLAY": ":20", "XDG_RUNTIME_DIR": "/tmp/x/runtime"}

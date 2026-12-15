@@ -124,6 +124,8 @@ KREW_LOOPS = (
     ("boot-check", "Boot check - did every service come back", "fleet-bootcheck.service", "", "unit:fleet-bootcheck.service"),
     ("render-window", "Render window - holds renders for the off-hours", "krew-render-window.timer",
      "run-status/krew-render-window.service.json", "render-window.off"),
+    ("hermes-update", "Hermes - tested version; Run now = pull update (the box's Yes)", "krew-hermes-update-pull.service",
+     "run-status/krew-hermes-update.json", "hermes-update-notice.off"),
 )
 
 
@@ -278,6 +280,10 @@ def krew_section_tiles(section: str) -> list:
         if status:
             tile.update(status=str(kh / status), stale_s=86400 if key in ("ms-nightly", "dream-night", "docs-index")
                         else 3600)
+        if key == "hermes-update":
+            # the "update available: pull update?" box (docs/PANEL-CONTRACT.md part 2): the status file carries `notice`
+            # (question, yes, not_now, hover); Yes = `run`, Not now = this unit; a v1 panel shows level + headline + Run now
+            tile.update(stale_s=3 * 86400, not_now={"unit": "krew-hermes-update-snooze.service"})
         out.append(tile)
     return out
 

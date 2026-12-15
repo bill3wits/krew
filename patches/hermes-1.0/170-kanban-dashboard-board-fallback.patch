@@ -1,0 +1,104 @@
+# why: The kanban dashboard falls back to the server's CURRENT board when the board a browser picked is no longer listed (archived), instead of the 'default' slug.
+# tests: tests/plugins/test_kanban_dashboard_board_fallback.py
+# upstream: candidate
+# base: hermes-agent f2408d72c978 (v1.0.0-53-gf2408d72c97)
+# recut: applies unchanged on f2408d72; diff re-generated against it.
+# recut2 (2026-12-13, card c04-p170): the patch now carries its own test file (from upstream PR draft 02, unchanged; it reads the pickBoard function out of the bundle and runs it under node, so it skips where node is missing); the source hunk is unchanged.
+
+diff --git a/plugins/kanban/dashboard/dist/index.js b/plugins/kanban/dashboard/dist/index.js
+index 658ae11c5b9..c2eb0961a73 100644
+--- a/plugins/kanban/dashboard/dist/index.js
++++ b/plugins/kanban/dashboard/dist/index.js
+@@ -301,6 +301,19 @@
+     } catch (_e) { /* ignore quota / private mode */ }
+   }
+ 
++  // Krew patch 170 (2026-09-30): which board the switcher lands on after the board list
++  // loads. A stored board that is no longer listed (archived in the CLI) falls back to the server's
++  // CURRENT board - the one the server works on - instead of the "default" slug, which may be
++  // a board nobody works on. Returns {slug, persist} or null (keep what is shown).
++  function pickBoard(boards, board, storedBoard, current) {
++    const listed = function (slug) { return !!(boards || []).find(function (b) { return b.slug === slug; }); };
++    if (!storedBoard && !board && current) return { slug: current, persist: false };
++    if (board && board !== "default" && !listed(board)) {
++      return { slug: current && listed(current) ? current : "default", persist: true };
++    }
++    return null;
++  }
++
+   function withBoard(url, board) {
+     // Always append ?board=<slug> when we have one picked — including
+     // "default". Omitting the param would fall through to the backend's
+@@ -709,16 +722,14 @@
+           const boards = (data && data.boards) || [];
+           const storedBoard = readSelectedBoard();
+           setBoardList(boards);
+-          if (!storedBoard && !board && data && data.current) {
+-            setBoard(data.current);
+-            return;
+-          }
+           // If the stored slug isn't in the list any longer (board was
+-          // deleted in the CLI while dashboard was open), fall back to
+-          // default so the UI doesn't hang on a 404.
+-          if (board && board !== "default" && !boards.find(function (b) { return b.slug === board; })) {
+-            setBoard("default");
+-            writeSelectedBoard("default");
++          // archived in the CLI while dashboard was open), fall back to the
++          // current board so the UI neither hangs on a 404 nor opens the
++          // "default" board. krew patch 170.
++          const pick = pickBoard(boards, board, storedBoard, data && data.current);
++          if (pick) {
++            setBoard(pick.slug);
++            if (pick.persist) writeSelectedBoard(pick.slug);
+           }
+         })
+         .catch(function () { /* non-fatal */ });
+diff --git a/tests/plugins/test_kanban_dashboard_board_fallback.py b/tests/plugins/test_kanban_dashboard_board_fallback.py
+new file mode 100644
+index 00000000000..5c78f7627f9
+--- /dev/null
++++ b/tests/plugins/test_kanban_dashboard_board_fallback.py
+@@ -0,0 +1,43 @@
++"""The kanban dashboard falls back to the server's CURRENT board when a stored board is no longer listed."""
++
++from __future__ import annotations
++
++import json
++import re
++import shutil
++import subprocess
++from pathlib import Path
++
++import pytest
++
++INDEX_JS = Path(__file__).resolve().parents[2] / "plugins" / "kanban" / "dashboard" / "dist" / "index.js"
++pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
++
++
++def _pick(boards, board, stored, current):
++    src = INDEX_JS.read_text(encoding="utf-8")
++    m = re.search(r"  function pickBoard\(.*?\n  \}\n", src, re.S)
++    assert m, "pickBoard is missing from the dashboard bundle"
++    js = m.group(0) + "\nconsole.log(JSON.stringify(pickBoard(%s, %s, %s, %s)));" % tuple(
++        json.dumps(x) for x in (boards, board, stored, current))
++    out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30, check=True)
++    return json.loads(out.stdout)
++
++
++BOARDS = [{"slug": "default"}, {"slug": "work"}]
++
++
++def test_an_archived_stored_board_falls_back_to_the_current_board():
++    assert _pick(BOARDS, "gone", "gone", "work") == {"slug": "work", "persist": True}
++
++
++def test_with_no_current_board_listed_it_still_falls_back_to_default():
++    assert _pick(BOARDS, "gone", "gone", "also-gone") == {"slug": "default", "persist": True}
++
++
++def test_a_first_visit_lands_on_the_current_board_without_saving():
++    assert _pick(BOARDS, "", "", "work") == {"slug": "work", "persist": False}
++
++
++def test_a_listed_board_is_kept():
++    assert _pick(BOARDS, "work", "work", "default") is None

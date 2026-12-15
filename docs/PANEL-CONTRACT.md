@@ -40,6 +40,16 @@ add-on section; the rebuilt panel must honour them:
 | `id` | a tile | a stable id (`krew-keeper`), so the panel can keep per-tile state (last Run now result) across republishes. |
 | `set` | a tile | `{"file": "/abs/path", "value": "word"}` (2026-10-09): the tile is a **mode key**: pressing it writes `value` as the file's first line (the rest of the file kept), and the tile is lit while the file's first word equals `value`. krew's "modes" section uses it for the GPU mode row (Standard / Beast / Render / All OS Off on the flag the keeper, krew-comfy and the engines read; the reference Control Panel's Mode row). The file must be an absolute path under the add-on's own home or the Hermes home; anything else is an `errors` row. A v1 panel ignores the key and draws the tile as a plain label. |
 
+
+* `notice` / `not_now` (k29, 2026-12-12): the **update box**. A tile whose status file carries a `notice` object
+  (`question`, `yes`, `not_now`, `hover`) draws a small box with that question, the two keys and the hover text, only
+  while `notice` is not null. **Yes** = the tile's `run` unit; **Not now** = the unit named by the tile's `not_now`.
+  krew writes it for one tile (`krew-hermes-update`: "Hermes update available: pull update?"); the status file is
+  `$KREW_HOME/run-status/krew-hermes-update.json`, written by `scripts/krew-hermes-update.py check --write-status`
+  (no network; it compares the installed Hermes with `config/hermes-tested.json`). A v1 panel ignores both keys and
+  draws the tile with its level, headline and Run now. The box is off with the tile's Off key
+  (`$KREW_HOME/hermes-update-notice.off`) or `KREW_HERMES_UPDATE=0`.
+
 Rules the rebuilt panel must keep:
 
 * A tile with `section` but no `sections` entry of that name is drawn under the add-on's title, never dropped.

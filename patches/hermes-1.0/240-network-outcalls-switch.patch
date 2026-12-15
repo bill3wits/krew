@@ -1,0 +1,141 @@
+# why: Hermes reaches out on its own to model catalogues (openrouter.ai, Nous), models.dev, PyPI and the plugin catalogue. One config key, network.outcalls (default on, as Hermes ships), set to false keeps every one of those on this machine; loopback is always allowed. Krew's shipped config sets it false. The other reach-outs already have their own keys (see README, Outcalls).
+# tests: tests/agent/test_network_outcalls_switch.py
+# upstream: candidate
+# base: hermes-agent f2408d72c978 (v1.0.0-53-gf2408d72c97)
+# recut: new in the 1.0 series (no 0.21.4 twin)
+
+diff --git a/agent/models_dev.py b/agent/models_dev.py
+index 757a8789ac6..a380252bc8e 100644
+--- a/agent/models_dev.py
++++ b/agent/models_dev.py
+@@ -346,7 +346,9 @@ def _fetch_models_dev_from_network(*, conditional: bool = False) -> tuple[dict[s
+     ETag and raises ``_NotModified`` on 304 — pass True ONLY while holding ``_models_dev_fetch_lock``
+     AND a servable registry, or a 304 leaves the process with no data."""
+     from agent.deadline import DeadlineExpired, run_bounded_sync
++    from agent.proxy_bypass import require_outcalls_allowed
+ 
++    require_outcalls_allowed(_get_models_dev_url())
+     headers: dict[str, str] = {}
+     if conditional and (etag := _load_etag()):
+         headers["If-None-Match"] = etag
+diff --git a/agent/proxy_bypass.py b/agent/proxy_bypass.py
+index d073410413e..8c5cf614458 100644
+--- a/agent/proxy_bypass.py
++++ b/agent/proxy_bypass.py
+@@ -143,3 +143,23 @@ def should_bypass_proxy(
+     return any(
+         host and any(no_proxy_entry_matches(entry, host, port) for entry in entries)
+         for host, port in map(split_host_port, map(str, candidates)))
++
++
++def outcalls_allowed(url: str = "") -> bool:
++    """False when ``network.outcalls: false`` is set in config.yaml and ``url`` is not loopback.
++    The switch for background reach-outs (model catalogues, models.dev, plugin and package version
++    lookups): off keeps every one on this machine. Unset or true keeps Hermes's own behaviour."""
++    if url and is_loopback_host(split_host_port(url)[0]):
++        return True
++    try:
++        from hermes_cli.config import cfg_get, load_config_readonly
++        return cfg_get(load_config_readonly(), "network", "outcalls", default=True) is not False
++    except Exception:
++        return True
++
++
++def require_outcalls_allowed(url: str) -> None:
++    """Raise ``URLError`` when ``network.outcalls`` is off and ``url`` leaves this machine."""
++    if not outcalls_allowed(url):
++        import urllib.error
++        raise urllib.error.URLError(f"network.outcalls is off: {url} not contacted")
+diff --git a/hermes_cli/model_catalog.py b/hermes_cli/model_catalog.py
+index 8927b9c950d..e11c8196870 100644
+--- a/hermes_cli/model_catalog.py
++++ b/hermes_cli/model_catalog.py
+@@ -125,6 +125,8 @@ def _cache_path() -> Path:
+ def _fetch_manifest(url: str, timeout: float) -> dict[str, Any] | None:
+     """HTTP GET the manifest URL and return a validated dict, or None on failure."""
+     try:
++        from agent.proxy_bypass import require_outcalls_allowed
++        require_outcalls_allowed(url)
+         req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": hermes_user_agent()})
+         with urllib.request.urlopen(req, timeout=timeout) as resp:
+             data = json.loads(resp.read().decode())
+diff --git a/hermes_cli/models.py b/hermes_cli/models.py
+index 3d521d87e4f..ac7df9d3138 100644
+--- a/hermes_cli/models.py
++++ b/hermes_cli/models.py
+@@ -72,6 +72,8 @@ logger = logging.getLogger(__name__)
+ 
+ def _urlopen_model_catalog_request(req: urllib.request.Request, *, timeout: float, ssl_context=None):
+     """Open catalog requests without forwarding headers across origins."""
++    from agent.proxy_bypass import require_outcalls_allowed
++    require_outcalls_allowed(req.full_url)
+     return open_credentialed_url(req, timeout=timeout, ssl_context=ssl_context)
+ 
+ 
+diff --git a/hermes_cli/plugin_catalog.py b/hermes_cli/plugin_catalog.py
+index 5e08fc89396..3288d8faa9e 100644
+--- a/hermes_cli/plugin_catalog.py
++++ b/hermes_cli/plugin_catalog.py
+@@ -491,6 +491,8 @@ def _download_live_catalog(httpx: Any) -> bytes:
+     """Body of :data:`LIVE_CATALOG_URL`, following redirects only onto :data:`_LIVE_CATALOG_HOSTS`
+     over HTTPS and refusing a decoded body past :data:`_MAX_LIVE_BYTES` (see :func:`_read_capped`)."""
+     url = LIVE_CATALOG_URL
++    from agent.proxy_bypass import require_outcalls_allowed
++    require_outcalls_allowed(url)
+     for _hop in range(_MAX_LIVE_REDIRECTS + 1):
+         with httpx.stream("GET", url, headers={"Accept-Encoding": "gzip"}, timeout=_REQUEST_TIMEOUT,
+                           follow_redirects=False) as resp:
+diff --git a/hermes_cli/plugins_updates.py b/hermes_cli/plugins_updates.py
+index f8a09fb068c..1a1e16d8f76 100644
+--- a/hermes_cli/plugins_updates.py
++++ b/hermes_cli/plugins_updates.py
+@@ -470,6 +470,8 @@ def _default_pypi_latest(dist: str) -> Optional[str]:
+ 
+     url = f"https://pypi.org/pypi/{dist}/json"
+     try:
++        from agent.proxy_bypass import require_outcalls_allowed
++        require_outcalls_allowed(url)
+         with urllib.request.urlopen(url, timeout=_FETCH_TIMEOUT) as resp:
+             data = json.loads(resp.read(_MAX_FEED_BYTES))
+         return (data.get("info") or {}).get("version")
+diff --git a/tests/agent/test_network_outcalls_switch.py b/tests/agent/test_network_outcalls_switch.py
+new file mode 100644
+index 00000000000..aedc57e6200
+--- /dev/null
++++ b/tests/agent/test_network_outcalls_switch.py
+@@ -0,0 +1,35 @@
++"""network.outcalls: false keeps background reach-outs on this machine (Krew's default)."""
++import urllib.error
++
++import pytest
++
++from agent import proxy_bypass
++
++
++def _cfg(monkeypatch, value):
++    cfg = {} if value is None else {"network": {"outcalls": value}}
++    monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda: cfg)
++
++
++def test_default_allows(monkeypatch):
++    _cfg(monkeypatch, None)
++    assert proxy_bypass.outcalls_allowed("https://models.dev/api.json")
++
++
++def test_off_refuses_remote_and_allows_loopback(monkeypatch):
++    _cfg(monkeypatch, False)
++    assert not proxy_bypass.outcalls_allowed("https://openrouter.ai/api/v1/models")
++    assert proxy_bypass.outcalls_allowed("http://127.0.0.1:8000/v1/models")
++    with pytest.raises(urllib.error.URLError):
++        proxy_bypass.require_outcalls_allowed("https://pypi.org/pypi/x/json")
++
++
++def test_catalog_opener_and_models_dev_refuse(monkeypatch):
++    _cfg(monkeypatch, False)
++    import urllib.request
++    from hermes_cli import models
++    from agent import models_dev
++    with pytest.raises(urllib.error.URLError):
++        models._urlopen_model_catalog_request(urllib.request.Request("https://openrouter.ai/api/v1/models"), timeout=1)
++    with pytest.raises(urllib.error.URLError):
++        models_dev._fetch_models_dev_from_network()

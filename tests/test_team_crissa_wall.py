@@ -106,6 +106,25 @@ def test_the_board_hooks_announce_through_the_player_once(tmp_path, monkeypatch,
     assert (hh / "krew-announce-hook-dedup.json").is_file()
 
 
+def test_a_quiet_board_says_nothing_but_another_board_still_does(tmp_path, monkeypatch, player):
+    """krew-oneoff makes krew-quiet-boards/<slug> for a throwaway team: that board's cards are not read aloud."""
+    url, seen = player
+    quiet = tmp_path / "quiet"
+    quiet.mkdir()
+    (quiet / "oneoff-20261213-0000-job").write_text("x\n")
+    monkeypatch.setenv("KREW_QUIET_BOARDS_DIR", str(quiet))
+    ctx, _ = _tz(tmp_path, monkeypatch, url)
+    done = ctx.hooks["kanban_task_completed"]
+    assert done({"task_id": "t_q1", "board": "oneoff-20261213-0000-job", "title": "Q", "summary": "s"}) == \
+        "announce skipped — this board is quiet"
+    monkeypatch.setenv("HERMES_KANBAN_BOARD", "oneoff-20261213-0000-job")
+    done({"task_id": "t_q2", "title": "Q2", "summary": "s"})                 # the worker's own env names the board
+    assert seen == []
+    monkeypatch.setenv("HERMES_KANBAN_BOARD", "crew")
+    done({"task_id": "t_q3", "title": "Ship", "summary": "ok"})
+    assert len(seen) == 1 and seen[0][1]["dedup_key"] == "completion:t_q3"
+
+
 def test_completions_off_still_silences_the_hook(tmp_path, monkeypatch, player):
     url, seen = player
     ctx, _ = _tz(tmp_path, monkeypatch, url, KREW_ANNOUNCE_COMPLETIONS="0")

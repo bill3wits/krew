@@ -1,0 +1,7 @@
+name: krew-searxng
+version: 1.0.0
+description: "SearXNG, paced and made plain (Krew)"
+author: krew
+kind: backend
+provides_web_providers:
+  - searxng-krew

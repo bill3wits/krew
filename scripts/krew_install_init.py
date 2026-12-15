@@ -4,7 +4,7 @@ One pass, in order, each step saying what it did. HERMES FIRST, THEN KREW'S PINN
 2026-10-30, after the 1.0.2 buyer test: "hermes then krew with those pinned writes"): Hermes's own installer
 autostashed krew's 17 patches when it ran after them, and copied its own example config where krew's would go.
 
-  1. Hermes at the pin: clone config/hermes-pin.json's repo into $HERMES_HOME/hermes-agent when there is no
+  1. Hermes at the pin: clone the recommended pin's repo (config/hermes-tested.json -> its pin file) into $HERMES_HOME/hermes-agent when there is no
      checkout and check the pinned commit out; when no `hermes` command serves this Hermes home, run Hermes's own
      installer FIRST (<checkout>/scripts/install.sh --commit <pin> --hermes-home <home> --skip-setup --skip-browser
      --skip-computer-use; kill KREW_INIT_HERMES_INSTALLER=0 = say how and go on, as before), then apply krew's
@@ -64,6 +64,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import krew_install_homes as H  # noqa: E402  (the homes an install may write, the hermes it may run; 2026-10-30)
+import krew_outcalls as KO  # noqa: E402  (the no-outcalls settings: managed scope + environment, part L8)
 CREW = ("crissa", "ada", "bash", "steward", "vera", "lila", "scout", "judge")
 KIT_PATH = REPO / "crew" / "config" / "profile-kit.json"
 PRESETS_PATH = REPO / "crew" / "config" / "brain-presets.json"
@@ -279,6 +280,51 @@ def profile_config(template: str, profile: str, endpoint: str, model: str, key_e
         t = t.rstrip("\n") + "\ncommand_allowlist:\n" + "".join(
             "  - %s\n" % json.dumps(fill(x, values)) for x in row["command_allowlist"])
     return t
+
+
+def merge_worker_kit(dst: Path, row: dict, say, *, dry: bool) -> bool:
+    """A KEPT worker profile config (it lists `kanban_lean`) gets `krew_kanban_owner_only` in agent.disabled_toolsets,
+    which is how a worker keeps the lean kit now that Hermes patch 50 is retired (part L8). Added to the person's own
+    list when there is one in the one-line form; a file in any other form is left alone and said. Backed up first.
+    True when the file changed."""
+    want = [x for x in ((row.get("agent") or {}).get("disabled_toolsets") or []) if x == "krew_kanban_owner_only"]
+    if not want or not dst.is_file():
+        return False
+    text = dst.read_text(encoding="utf-8")
+    if "krew_kanban_owner_only" in text:
+        return False
+    lines = text.split("\n")
+    a = next((i for i, ln in enumerate(lines) if re.match(r"agent:\s*(#.*)?$", ln)), None)
+    new = None
+    if a is None:
+        new = text.rstrip("\n") + "\nagent:\n  disabled_toolsets: [krew_kanban_owner_only]\n"
+    else:
+        end = a + 1
+        while end < len(lines) and (not lines[end].strip() or lines[end].startswith((" ", "\t", "#"))):
+            end += 1
+        hit = next((i for i in range(a + 1, end) if re.match(r"\s+disabled_toolsets:", lines[i])), None)
+        if hit is None:
+            lines.insert(a + 1, "  disabled_toolsets: [krew_kanban_owner_only]")
+            new = "\n".join(lines)
+        else:
+            m = re.match(r"^(\s+disabled_toolsets:\s*)\[(.*)\](\s*(?:#.*)?)$", lines[hit])
+            if m:
+                inner = m.group(2).strip()
+                lines[hit] = f"{m.group(1)}[{inner + ', ' if inner else ''}krew_kanban_owner_only]{m.group(3)}"
+                new = "\n".join(lines)
+    if new is None:
+        say(f"merge    {dst}: agent.disabled_toolsets is written in a form krew does not edit; add krew_kanban_owner_only by hand "
+            "(a worker keeps the lean kanban kit with it)")
+        return False
+    say(f"merge    {dst}: agent.disabled_toolsets gets krew_kanban_owner_only (the worker's lean kanban kit); the rest is untouched")
+    if not dry:
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        shutil.copyfile(dst, dst.with_name(f"{dst.name}.pre-krew-merge-{stamp}"))
+        tmp = dst.with_name(dst.name + ".tmp")
+        tmp.write_text(new, encoding="utf-8")
+        shutil.copymode(dst, tmp)
+        os.replace(tmp, dst)
+    return True
 
 
 def merge_kit_additions(dst: Path, profile: str, row: dict, values: dict, say, *, dry: bool) -> list:
@@ -512,6 +558,7 @@ def write_profiles(hh: Path, endpoint: str, model: str, key_env: str, api_key: s
         if dst.exists() and dst not in (replace or set()):
             say(f"kept     {dst} (yours)")
             merge_kit_additions(dst, p, rows.get(p) or {}, values, say, dry=dry)
+            merge_worker_kit(dst, rows.get(p) or {}, say, dry=dry)
             merge_brain_chain(dst, p, brains, say, dry=dry)
             if kh is not None:
                 pk = pack_dir(kh) / ("BRIDGE-config.yaml" if p == "default" else f"{p}/config.yaml")
@@ -628,10 +675,21 @@ def hermes_tree(hh: Path) -> Path:
     return Path(os.path.expanduser(env_tree)) if env_tree and H.under(env_tree, hh) else hh / "hermes-agent"
 
 
+def recommended_pin() -> dict:
+    """The pin of the Hermes version Krew recommends (config/hermes-tested.json `recommended`); config/hermes-pin.json
+    when the list is missing or unreadable."""
+    try:
+        lst = json.loads((REPO / "config" / "hermes-tested.json").read_text(encoding="utf-8"))
+        ent = next(e for e in lst["entries"] if e["id"] == lst["recommended"])
+        return json.loads((REPO / ent["pin_file"]).read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError, StopIteration):
+        return json.loads((REPO / "config" / "hermes-pin.json").read_text(encoding="utf-8"))
+
+
 def hermes_first(hh: Path, say, *, dry: bool, hermes_bin: str, scratch: bool, steps: Steps) -> str | None:
     """Hermes at the pin, its own installer FIRST when no `hermes` serves this home, krew's patches on top, read back
     from the tree. Returns the hermes command that serves `hh` (None when there is none)."""
-    pin = json.loads((REPO / "config" / "hermes-pin.json").read_text(encoding="utf-8"))
+    pin = recommended_pin()
     tree = hermes_tree(hh)
     if not (tree / ".git").is_dir():
         if _run(["git", "clone", pin["repo"], tree], say, dry=dry) != 0:
@@ -793,6 +851,18 @@ def memory_line(hh: Path, memory: bool, say, steps: Steps, dry: bool = False) ->
         say("memory   OFF (--no-memory): the profiles run with Hermes's own per-profile memory. To add it: "
             "python3 scripts/krew-install.py --memory")
         steps.add("memory", "off", "--no-memory")
+
+
+def hermes_update_line(hh, kh, say) -> None:
+    """The update check once at the end of init (k29 part L): the installed Hermes against config/hermes-tested.json, a local
+    read with no network; writes the update box's status file. Said, never a failure: it cannot stop an install."""
+    try:
+        r = subprocess.run([sys.executable, str(REPO / "scripts" / "krew-hermes-update.py"), "check", "--write-status",
+                            "--hermes", str(hermes_tree(hh))], capture_output=True, text=True, timeout=60,
+                           env={**os.environ, "KREW_HOME": str(kh)})
+        say("hermes   " + (r.stdout.strip().splitlines() or ["update check: no answer"])[0])
+    except Exception as e:  # noqa: BLE001
+        say(f"hermes   update check not run ({type(e).__name__})")
 
 
 def services(kh: Path, say, *, dry: bool, yes: bool, tty: bool) -> int:
@@ -987,6 +1057,13 @@ def run(a, hh: Path, kh: Path, say) -> int:
         hermes, why = H.hermes_for(hh, a.hermes_bin)
         if hermes is None:
             say(f"hermes   {why}")
+    # Hermes's own installer has run (it may download); from here every Hermes process this install starts carries the
+    # no-outcalls environment and the managed-scope folder exists (part L8: this replaced Hermes patches 240 / 250).
+    if not dry:
+        KO.write_managed(kh, say)
+        if not a.no_hermes:
+            KO.park_origin(hermes_tree(hh), say)
+        os.environ.update(KO.outcall_env(kh))
     replace = {cfg0} if (cfg0.exists() and not had_cfg) else set()
     brains = resolve_brains(a.brains, a.endpoint, a.model)
     for brain in ("ops", "crew"):
@@ -1047,15 +1124,19 @@ def run(a, hh: Path, kh: Path, say) -> int:
               "" if rc == 0 else "krew-crew-install.py exit %d (CRONS FAILED above, when it is the crons)" % rc)
     enable_own_units(a.enable, unit_dir, say, dry=dry)
     plugins_and_gateway(hh, say, dry=dry, unit_dir=unit_dir)
+    if not dry:
+        KO.write_env_files(kh, unit_dir, say)
     # before the pinned writes: a package install syncs Hermes's venv, and krew's env pins must land after it
     provider_extras(brains, hermes, say, dry=dry, scratch=scratch, no_hermes=a.no_hermes, steps=steps)
     pinned_writes(hh, kh, hermes, say, dry=dry, scratch=scratch, steps=steps, no_hermes=a.no_hermes)
     if not a.no_hermes and not dry:
         rc, out = _patch("status", hermes_tree(hh), say, dry=dry)
-        n = len(json.loads((REPO / "config" / "hermes-pin.json").read_text(encoding="utf-8"))["patches"])
+        n = len(recommended_pin()["patches"])
         ok = rc == 0 and f"applied  {n} of {n} in the tree" in out
         steps.add("patches still in the tree after the pinned writes", "ok" if ok else "FAILED",
                   "" if ok else "something after the patch step changed the Hermes tree")
+    if not a.no_hermes and not dry:
+        hermes_update_line(hh, kh, say)
     if not a.no_discover:
         services(kh, say, dry=dry, yes=a.yes, tty=tty)
     memory_line(hh, memory, say, steps, dry=dry)

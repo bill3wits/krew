@@ -20,7 +20,7 @@ place and matches is kept and said).
 | vector store | `~/.krew/hindsight/pgdata` | pg0 (a hindsight-api dependency): PostgreSQL 18.1 + pgvector 0.8.5 in one binary, no download, password made at install (`db.env`, 0600) | `krew-memory-db` |
 | embedding model | `${XDG_DATA_HOME:-~/.local/share}/crissa-models/hf` | `intfloat/multilingual-e5-small` at a pinned revision, fetched once (the safetensors for Hindsight, the onnx files sha-checked for the Crissa kit's index: one model on disk for both; the kit's lock wins when the kit is here) | - |
 | search | `~/.krew/searxng` | SearXNG at a pinned commit (AGPL-3.0: fetched at install, never shipped in krew), archive or tree sha checked; `settings.yml` loopback, own secret, limiter off, json on, the two Tor engines off | `krew-searxng` |
-| profiles | each `config.yaml` + `.env` | `web.search_backend: searxng`, `keyless_fallback: false`, `keyless_rescue: false`, `SEARXNG_URL`; every other `web` key kept | - |
+| profiles | each `config.yaml` + `.env` | `web.search_backend: searxng-krew` (Krew's own plugin `krew-searxng`, enabled as `web/krew-searxng`), `keyless_fallback: false`, `keyless_rescue: false`, `SEARXNG_URL`; every other `web` key kept | - |
 
 `hindsight.env` points Hindsight's LLM at the install's own crew brain (`--memory-brain`, init passes it), sets the
 model to its local snapshot path and `HF_HUB_OFFLINE=1`, so at run time Hindsight's one outbound call is that brain.

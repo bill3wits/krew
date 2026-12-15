@@ -500,9 +500,44 @@ def search(hh: Path, kh: Path, say, *, unit_dir: Path, scratch: bool, run=defaul
     return not fails, fails
 
 
+SEARCH_BACKEND = "searxng-krew"           # Krew's own paced SearXNG provider (plugins/krew-searxng; it was Hermes patch 220)
+SEARCH_PLUGIN = "krew-searxng"
+SEARCH_PLUGIN_KEY = "web/krew-searxng"     # Hermes names a user backend plugin by its path under plugins/
+
+
+def place_search_plugin(home: Path, say, *, dry: bool) -> bool:
+    """Krew's SearXNG provider into <home>/plugins/web/krew-searxng and its key into the config's plugins.enabled.
+    Idempotent: a copy that already matches is kept. True when something changed."""
+    src = REPO / "plugins" / SEARCH_PLUGIN
+    dst = home / "plugins" / "web" / SEARCH_PLUGIN
+    changed = False
+    same = dst.is_dir() and all((dst / f.name).is_file() and (dst / f.name).read_bytes() == f.read_bytes()
+                                for f in src.iterdir() if f.is_file())
+    if not same:
+        say(f"search   {home.name or home}: Krew's paced SearXNG provider -> {dst}")
+        changed = True
+        if not dry:
+            if dst.exists():
+                shutil.rmtree(dst)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    cfg = home / "config.yaml"
+    if cfg.is_file():
+        import krew_install_init as _init
+        text = cfg.read_text(encoding="utf-8")
+        if not re.search(r"^\s+- %s\s*$" % re.escape(SEARCH_PLUGIN_KEY), text, re.M):
+            say(f"search   {home.name or home}: plugins.enabled gets {SEARCH_PLUGIN_KEY}")
+            changed = True
+            if not dry:
+                tmp = cfg.with_name(cfg.name + ".krew-tmp")
+                tmp.write_text(_init.enable_plugins(text, [SEARCH_PLUGIN_KEY]), encoding="utf-8")
+                os.replace(tmp, cfg)
+    return changed
+
+
 def web_block(text: str) -> str:
     """config.yaml with `web:` searching on SearXNG and the keyless cloud ring off; every other key kept."""
-    want = {"search_backend": "searxng", "keyless_fallback": "false", "keyless_rescue": "false"}
+    want = {"search_backend": SEARCH_BACKEND, "keyless_fallback": "false", "keyless_rescue": "false"}
     lines = text.splitlines()
     try:
         i = next(n for n, ln in enumerate(lines) if re.match(r"^web:\s*(#.*)?$", ln))
@@ -538,6 +573,7 @@ def point_profiles(hh: Path, url: str, say, *, dry: bool) -> int:
         cfg = home / "config.yaml"
         if not cfg.exists():
             continue
+        place_search_plugin(home, say, dry=dry)
         t = cfg.read_text(encoding="utf-8")
         new = web_block(t)
         envf = home / ".env"
