@@ -68,7 +68,11 @@ def test_the_pull_says_where_the_edits_went_and_how_to_get_them_back(world):
     s = next(x for x in r["steps"] if x["step"] == "stash")
     assert f"git -C {h} stash apply " in s["detail"] and r["stash"]["files"] == ["hermes_cli/a.py"]
     sha = r["stash"]["sha"]
-    assert subprocess.run(["git", "-C", str(h), "stash", "apply", sha[:10]], capture_output=True).returncode in (0, 1)
+    # the printed way back names a real stash that holds the edit (git's exit code for a refused apply differs by version: 1 or 128)
+    shown = subprocess.run(["git", "-C", str(h), "stash", "show", "--name-only", sha[:10]], capture_output=True, text=True)
+    assert shown.returncode == 0 and "hermes_cli/a.py" in shown.stdout
+    ap = subprocess.run(["git", "-C", str(h), "stash", "apply", sha[:10]], capture_output=True, text=True)
+    assert ap.returncode in (0, 1) or (ap.returncode == 128 and "would be overwritten" in ap.stderr)
 
 
 def test_a_clean_checkout_has_nothing_uncovered_and_no_words(world):
