@@ -21,6 +21,15 @@ ms = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ms)
 
 
+@pytest.fixture(autouse=True)
+def _an_undated_hold_is_a_hold_made_today(monkeypatch):
+    """A hold a test writes with no date takes its date from the reference profile's anchor (2026-09-01) plus 90 days, 30 either
+    way by the package's name, so the tests of the hold rule went red one by one as those days passed, with no change in the
+    code (three on 2026-12-22). Here an undated hold is a hold made today; a test of the anchor itself sets its own."""
+    import datetime
+    monkeypatch.setattr(ms, "MS_TTL_ANCHOR", datetime.date.today().isoformat())
+
+
 def test_env_file_reads_llm_models(tmp_path: Path):
     p = tmp_path / "hindsight.env"
     p.write_text(
