@@ -22,7 +22,7 @@ krew's version follows Crissa's.
 
 ## 2.0.0 (2026-12-24)
 
-krew's version follows Crissa's. This release changes nothing in what krew does: it keeps krew's number in step with Crissa 2.0.0. In Crissa itself, one door now joins the core to krew (krew's brain unit, port and model setting are named in one place).
+krew's version follows Crissa's. That release changes nothing in what krew does: it keeps krew's number in step with Crissa 2.0.0. In Crissa itself, one door now joins the core to krew (krew's brain unit, port and model setting are named in one place).
 
 ### Known not to work yet
 
