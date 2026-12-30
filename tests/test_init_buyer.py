@@ -21,6 +21,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "krew-install.py"
 
+@pytest.fixture(autouse=True)
+def _the_front_door_profile_on(monkeypatch):
+    """k31: a fresh install no longer creates the front-door profile "crissa"; this file covers what that profile gets
+    when it IS created (KREW_INIT_CRISSA_PROFILE=1) or already exists. The retirement itself: test_init_no_crissa_profile_20261224.py."""
+    monkeypatch.setenv("KREW_INIT_CRISSA_PROFILE", "1")
+
+
 
 def _init_mod():
     sys.path.insert(0, str(ROOT / "scripts"))
@@ -32,7 +39,7 @@ def _init_mod():
 
 def _env(home: Path, **kw) -> dict:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("KREW_", "HERMES_", "CRISSA_", "XAI_", "ANTHROPIC_"))}
-    env.update(HOME=str(home), PATH="/usr/bin:/bin", CRISSA_EAR="off")
+    env.update(HOME=str(home), PATH="/usr/bin:/bin", CRISSA_EAR="off", KREW_INIT_CRISSA_PROFILE="1")   # (k31: the profile the tests here read)
     env.update(kw)
     return env
 
@@ -189,3 +196,10 @@ def test_env_pins_find_the_uv_hermes_installed(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "h"))
     assert P.find_uv() == str(uv)
+
+
+@pytest.fixture(autouse=True)
+def _the_front_door_profile_on(monkeypatch):
+    """k31: a fresh install no longer creates the front-door profile "crissa"; this file covers what that profile gets
+    when it IS created (KREW_INIT_CRISSA_PROFILE=1) or already exists. The retirement itself: test_init_no_crissa_profile_20261224.py."""
+    monkeypatch.setenv("KREW_INIT_CRISSA_PROFILE", "1")

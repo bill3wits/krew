@@ -96,6 +96,7 @@ def installed(tmp_path_factory):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("KREW_", "HERMES_"))}
     env.update(HOME=str(home), KREW_HOME=str(kh), HERMES_HOME=str(hh), KREW_HERMES_BIN=str(fake),
                CRISSA_HOME=str(tmp / "no-crissa"), CRISSA_PLAYER="http://127.0.0.1:9", CRISSA_EAR="off",
+               KREW_INIT_CRISSA_PROFILE="1",     # k31: the reference parity is of the install that has the front door
                PATH=str(fake.parent) + os.pathsep + env.get("PATH", ""))
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "krew-install.py"), "init", "--hermes-home", str(hh),
                         "--krew-home", str(kh), "--unit-dir", str(units), "--no-hermes", "--no-discover", "--yes",

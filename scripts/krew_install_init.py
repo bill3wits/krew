@@ -10,7 +10,7 @@ autostashed krew's 17 patches when it ran after them, and copied its own example
      --skip-computer-use; kill KREW_INIT_HERMES_INSTALLER=0 = say how and go on, as before), then apply krew's
      patches (scripts/krew-patch.py apply) and read them back FROM THE TREE (krew-patch.py status): fewer than all
      is a failed init.
-  2. The eight profiles (crissa, ada, bash, steward, vera, lila, scout, judge) + the default profile: each gets a
+  2. The seven profiles (ada, bash, steward, vera, lila, scout, judge; the idle front-door profile crissa is not created since 2.0.1) + the default profile: each gets a
      config.yaml from config/config.example.yaml with the reference install's own settings for that profile
      (crew/config/profile-kit.json `profiles`: toolsets on cli / cron / api_server, agent caps, delegation, memory,
      tool_search, terminal, skills guards, hooks_auto_accept), a profile.yaml with its Board class description (what
@@ -65,7 +65,30 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import krew_install_homes as H  # noqa: E402  (the homes an install may write, the hermes it may run; 2026-10-30)
 import krew_outcalls as KO  # noqa: E402  (the no-outcalls settings: managed scope + environment, part L8)
-CREW = ("crissa", "ada", "bash", "steward", "vera", "lila", "scout", "judge")
+# THE FRONT-DOOR PROFILE "crissa" IS RETIRED FROM A FRESH INSTALL (k31, the owner 2026-12-13 "yes retire it"): nothing the
+# kit ships needs a Crissa agent inside Hermes (voice, typed and phone turns go straight to the brain endpoint; the board's
+# orchestrator is Ada). A fresh install creates the other seven. An install that already has the profile keeps it, untouched:
+# init never removes a profile. Kill KREW_INIT_CRISSA_PROFILE=1 = create it again, as 2.0.0 did.
+_CREW_ALL = ("crissa", "ada", "bash", "steward", "vera", "lila", "scout", "judge")
+
+
+def crew_profiles(env=None) -> tuple:
+    e = os.environ if env is None else env
+    if str(e.get("KREW_INIT_CRISSA_PROFILE", "")).strip().lower() in ("1", "on", "yes", "true"):
+        return _CREW_ALL
+    return tuple(p for p in _CREW_ALL if p != "crissa")
+
+
+def profiles_in(hh) -> tuple:
+    """The profiles to keep current in this home: the ones a fresh install makes, plus the retired front-door profile when the
+    home already has it (an upgraded install keeps its brain switch and its key; init never removes the profile)."""
+    base = crew_profiles()
+    if "crissa" not in base and (Path(hh) / "profiles" / "crissa").is_dir():
+        return ("crissa",) + base
+    return base
+
+
+CREW = crew_profiles()      # the default list at import; the code reads crew_profiles() when it runs, so the switch works at run time
 KIT_PATH = REPO / "crew" / "config" / "profile-kit.json"
 PRESETS_PATH = REPO / "crew" / "config" / "brain-presets.json"
 FRONT_DOOR = ("crissa",)          # the profiles on the `ops` brain; every other profile (the default too) is on `crew`
@@ -544,7 +567,7 @@ def write_profiles(hh: Path, endpoint: str, model: str, key_env: str, api_key: s
     values.setdefault("gateway_unit", _crissa_gateway_unit(hh))
     rows = kit_profiles()
     written = []
-    for p in ("default",) + CREW:
+    for p in ("default",) + crew_profiles():
         dst = hh / "config.yaml" if p == "default" else hh / "profiles" / p / "config.yaml"
         if p in rows:
             py = dst.parent / "profile.yaml"
@@ -597,7 +620,7 @@ def write_profiles(hh: Path, endpoint: str, model: str, key_env: str, api_key: s
     if api_key:
         put_key(hh / ".env", key_env, api_key, say, dry=dry)
         if profile_keys_on():
-            for p in CREW:
+            for p in profiles_in(hh):
                 if (hh / "profiles" / p / "config.yaml").exists() or p in written:
                     put_key(hh / "profiles" / p / ".env", key_env, api_key, say, dry=dry)
     return written
@@ -608,7 +631,7 @@ def switch_brains(hh: Path, kh: Path, brains: dict, key_env: str, api_key: str, 
     brain (Crissa ops, the rest crew), in the live config AND krew's pack (else the next restore would switch it back),
     and the key into $HERMES_HOME/.env and every profile's own .env. A backup of each config is kept."""
     done = []
-    for p in ("default",) + CREW:
+    for p in ("default",) + profiles_in(hh):
         b = brains.get(brain_of(p)) or {}
         for f in ([hh / "config.yaml", pack_dir(kh) / "BRIDGE-config.yaml"] if p == "default"
                   else [hh / "profiles" / p / "config.yaml", pack_dir(kh) / p / "config.yaml"]):
@@ -630,7 +653,7 @@ def switch_brains(hh: Path, kh: Path, brains: dict, key_env: str, api_key: str, 
                     f.write_text(n, encoding="utf-8")
     if api_key:
         put_key(hh / ".env", key_env, api_key, say, dry=dry, replace=True)
-        for p in CREW:
+        for p in profiles_in(hh):
             if (hh / "profiles" / p).is_dir() and profile_keys_on():
                 put_key(hh / "profiles" / p / ".env", key_env, api_key, say, dry=dry, replace=True)
     say("brain    restart the gateway to load the new brains")
@@ -1080,7 +1103,7 @@ def run(a, hh: Path, kh: Path, say) -> int:
                    kh=kh)
     if getattr(a, "switch_brains", False):
         switch_brains(hh, kh, brains, a.key_env, key, say, dry=dry)
-    souls = ",".join(CREW + ("main",))
+    souls = ",".join(crew_profiles() + ("main",))
     sub_env = dict(os.environ)
     sub_env["KREW_BRAIN_URLS"] = " ".join(str(brains[b]["base_url"]) for b in ("ops", "crew"))   # the panel's engine tiles
     if zh is None:
@@ -1114,7 +1137,7 @@ def run(a, hh: Path, kh: Path, say) -> int:
     steps.add("plugins, skills, SOULs, rails, units, panel, marry", "ok" if rc == 0 else "FAILED",
               "" if rc == 0 else f"krew-install.py exit {rc}")
     crew = [sys.executable, REPO / "crew" / "scripts" / "krew-crew-install.py", "--hermes-home", hh, "--krew-home", kh,
-            "--units", "--systemd-dir", unit_dir, "--profiles", ",".join(CREW), "--approve-hooks", "--crons"]
+            "--units", "--systemd-dir", unit_dir, "--profiles", ",".join(crew_profiles()), "--approve-hooks", "--crons"]
     if a.enable:
         crew += ["--enable", a.enable]
     if dry:
@@ -1145,7 +1168,7 @@ def run(a, hh: Path, kh: Path, say) -> int:
         say("== init NOT done: " + "; ".join(f"{n}: {w}" for n, _s, w in bad) + " ==")
         return 1
     others = [f"{n} {st}" for n, st, _w in steps.rows if st in ("refused", "off")]
-    say("== init done" + (f" ({'; '.join(others)})" if others else "") + ". Next: `hermes -p crissa chat` to meet the "
-        "front door; the loops you named are on, the rest wait for `krew-crew-install.py --enable <loop>`; the "
+    say("== init done" + (f" ({'; '.join(others)})" if others else "") + ". Next: `hermes -p " + ("crissa" if "crissa" in crew_profiles() else "ada") + " chat` to meet the "
+        + ("front door" if "crissa" in crew_profiles() else "board's orchestrator") + "; the loops you named are on, the rest wait for `krew-crew-install.py --enable <loop>`; the "
         "services list is yours to edit ==")
     return 0

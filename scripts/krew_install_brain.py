@@ -25,7 +25,7 @@ from pathlib import Path
 import krew_install_init as init
 
 GATEWAY_UNIT = "hermes-gateway.service"        # krew's own name for the host gateway; --gateway-unit names another (krew-gateway.service on a renamed box)
-PROFILES = ("default",) + init.CREW
+PROFILES = ("default",) + init.CREW        # (the profiles a fresh install makes; show reads the ones this home has: init.profiles_in)
 
 
 def add_args(ap) -> None:
@@ -69,7 +69,7 @@ def probe(base_url: str, key: str = "", timeout: float = 3.0):
 
 def show_rows(hh: Path, probe_fn=probe) -> list[dict]:
     rows, cache = [], {}
-    for p in PROFILES:
+    for p in ("default",) + init.profiles_in(hh):
         f = config_of(hh, p)
         cfg = read_model(f)
         row = {"profile": p, "file": str(f), "base_url": cfg.get("base_url", ""), "model": cfg.get("model", ""), "key_env": cfg.get("key_env", "")}

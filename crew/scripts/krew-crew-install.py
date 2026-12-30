@@ -536,6 +536,12 @@ def main(argv: list[str] | None = None) -> int:
     for name, j in kit_crons(k).items():
         prof = j["profile"]
         pdir = hh / "profiles" / prof
+        # k31: the front-door profile "crissa" is not created on a fresh install, so its watch is not either (the
+        # job failed at every tick on an install without the Wall's player). A home that already has the profile keeps it.
+        if prof == "crissa" and not pdir.is_dir() and "crissa" not in profiles and \
+                os.environ.get("KREW_INIT_CRISSA_PROFILE", "").strip().lower() not in ("1", "on", "yes", "true"):
+            say(f"cron     {prof}/{name}: not created (the idle front-door profile is retired; KREW_INIT_CRISSA_PROFILE=1 brings it back)")
+            continue
         jp = pdir / "cron" / "jobs.json"
         mon = j.get("monitor_script") or ""
         if mon:

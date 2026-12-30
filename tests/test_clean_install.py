@@ -401,3 +401,10 @@ def test_init_enables_each_profiles_plugins_and_writes_the_gateway_pins(tmp_path
     before = crissa
     init.plugins_and_gateway(hh, said.append, dry=False, unit_dir=units)      # idempotent
     assert (hh / "profiles" / "crissa" / "config.yaml").read_text() == before
+
+
+@pytest.fixture(autouse=True)
+def _the_front_door_profile_on(monkeypatch):
+    """k31: a fresh install no longer creates the front-door profile "crissa"; this file covers what that profile gets
+    when it IS created (KREW_INIT_CRISSA_PROFILE=1) or already exists. The retirement itself: test_init_no_crissa_profile_20261224.py."""
+    monkeypatch.setenv("KREW_INIT_CRISSA_PROFILE", "1")

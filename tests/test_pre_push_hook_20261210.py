@@ -75,3 +75,34 @@ def test_a_new_commit_with_a_private_word_is_still_refused(tmp_path):
     wrong = _commit(repo, tmp_path, "c", who="bad")
     r = _hook(repo, tmp_path, "refs/tags/v2 %s refs/tags/v2 %s\n" % (wrong, "0" * 40))
     assert r.returncode == 1 and "address" in r.stderr
+
+
+def test_a_new_tag_passes_when_the_remote_got_the_old_commit_from_another_clone(tmp_path):
+    """k31: the clone never fetched, so its remote-tracking refs do not show the old commit that is already public;
+    the hook asks the remote it is pushing to which tips it has, and reads only what is really new."""
+    repo = _setup(tmp_path)
+    _commit(repo, tmp_path, "old", who="bad", msg="PRIVATEWORD is in this old commit")
+    other = tmp_path / "other"
+    _git(tmp_path, "clone", "-q", str(repo), str(other))
+    _git(other, "push", "-q", str(tmp_path / "remote.git"), "HEAD:refs/heads/main", env=_env(tmp_path, "ok"))   # public, by another clone
+    # `repo` has no remote-tracking ref for it: a plain range would be the whole history
+    assert _git(repo, "branch", "-r").stdout.strip() == ""
+    new = _commit(repo, tmp_path, "new")
+    r = _hook(repo, tmp_path, "refs/tags/v3 %s refs/tags/v3 %s\n" % (new, "0" * 40))
+    assert r.returncode == 0, r.stderr
+
+
+def test_the_remote_question_has_a_kill_switch_and_a_dead_remote_is_not_a_pass(tmp_path):
+    repo = _setup(tmp_path)
+    _commit(repo, tmp_path, "old", who="bad", msg="PRIVATEWORD is in this old commit")
+    other = tmp_path / "other"
+    _git(tmp_path, "clone", "-q", str(repo), str(other))
+    _git(other, "push", "-q", str(tmp_path / "remote.git"), "HEAD:refs/heads/main", env=_env(tmp_path, "ok"))
+    new = _commit(repo, tmp_path, "new")
+    line = "refs/tags/v4 %s refs/tags/v4 %s\n" % (new, "0" * 40)
+    env = dict(_env(tmp_path, "ok"), KREW_PREPUSH_ASK_REMOTE="0")
+    r = subprocess.run(["python3", str(HOOK), "origin", "url"], cwd=repo, input=line, capture_output=True, text=True, env=env)
+    assert r.returncode == 1                                      # switch off = the old behaviour: the whole history is read
+    _git(repo, "remote", "set-url", "origin", str(tmp_path / "gone.git"))
+    r = _hook(repo, tmp_path, line)
+    assert r.returncode == 1                                      # the remote cannot be asked: read everything, never pass unread

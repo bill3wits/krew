@@ -7,16 +7,29 @@ what a person running krew will notice, in plain words. `VERSION` names the rele
 (run by CI on every push) refuses a tree whose `VERSION` has no entry here, a docs page missing from
 `docs/README.md`, or a link in the docs that leads nowhere.
 
-## 2.0.0 (2026-12-24)
+## 2.0.1 (2026-12)
 
-krew's version follows Crissa's. This release changes nothing in what krew does: it keeps krew's number in step with Crissa 2.0.0. In Crissa itself, one door now joins the core to krew (krew's brain unit, port and model setting are named in one place).
+krew's version follows Crissa's.
+
+- **No idle front-door profile on a fresh install.** `krew-install.py init` no longer creates the idle front-door profile `crissa` or its failing watch cron on a fresh install. An existing `crissa` profile is still kept current. Set `KREW_INIT_CRISSA_PROFILE=1` to create the profile on a fresh install.
+- **Pre-push hook asks the remote for held tips.** The pre-push hook now asks the remote it pushes to which tips it already holds, so commits the remote already has are not re-scanned. Set `KREW_PREPUSH_ASK_REMOTE=0` to turn that off.
+
+### Known not to work yet
+
+- The one-off team has not been watched on a real board and a real card.
+- The closing test of one job that uses both packs has not been run on the cut.
+- The fresh-install change and the pre-push remote check have not been run against a live install cut yet.
+
+## 2.0.0 (2026-12)
+
+krew's version follows Crissa's. That release changes nothing in what krew does: it keeps krew's number in step with Crissa 2.0.0. In Crissa itself, one door now joins the core to krew (krew's brain unit, port and model setting are named in one place).
 
 ### Known not to work yet
 
 - The one-off team has not been watched on a real board and a real card.
 - The closing test of one job that uses both packs has not been run on the cut.
 
-## 1.0.29 (2026-12-16)
+## 1.0.29 (2026-12)
 
 krew's version follows Crissa's.
 
@@ -41,7 +54,7 @@ krew's version follows Crissa's.
   compares the shipped policy with the earlier one (the rules, including the block on a shell and a code runner for
   the front-door profile, are unchanged).
 
-## 1.0.28 (2026-12-11)
+## 1.0.28 (2026-12)
 
 krew's version follows Crissa's.
 
@@ -61,7 +74,7 @@ krew's version follows Crissa's.
 - **For people who push:** the pre-push hook reads only the commits the remote lacks, so a new tag on public history
   passes.
 
-## 1.0.27 (2026-12-09)
+## 1.0.27 (2026-12)
 
 krew's version follows Crissa's.
 

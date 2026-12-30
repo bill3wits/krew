@@ -84,7 +84,7 @@ def test_init_writes_crissa_on_ops_and_the_rest_on_crew(tmp_path, preset):
     fake.chmod(0o755)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("KREW_", "HERMES_", "XAI_"))}
     env.update(HOME=str(tmp_path), CRISSA_HOME=str(tmp_path / "no-crissa"), CRISSA_PLAYER="http://127.0.0.1:9",
-               KREW_HERMES_BIN=str(fake), PATH=str(fake.parent) + ":/usr/bin:/bin")
+               KREW_HERMES_BIN=str(fake), PATH=str(fake.parent) + ":/usr/bin:/bin", KREW_INIT_CRISSA_PROFILE="1")
     args = [sys.executable, str(ROOT / "scripts" / "krew-install.py"), "init", "--hermes-home", str(hh), "--krew-home",
             str(kh), "--unit-dir", str(tmp_path / "units"), "--no-hermes", "--no-discover", "--yes", "--brains", preset,
             "--hermes-bin", str(fake)]
@@ -107,3 +107,10 @@ def test_init_writes_crissa_on_ops_and_the_rest_on_crew(tmp_path, preset):
         assert not (hh / ".env").exists() and "key_env:" not in (hh / "profiles" / "bash" / "config.yaml").read_text()
     assert f"brain    ops: {p['ops']['base_url']} model {p['ops']['model']}" in r.stdout
     assert (fake.parent / "calls.log").exists()                    # the crons went to the stand-in, nowhere else
+
+
+@pytest.fixture(autouse=True)
+def _the_front_door_profile_on(monkeypatch):
+    """k31: a fresh install no longer creates the front-door profile "crissa"; this file covers what that profile gets
+    when it IS created (KREW_INIT_CRISSA_PROFILE=1) or already exists. The retirement itself: test_init_no_crissa_profile_20261224.py."""
+    monkeypatch.setenv("KREW_INIT_CRISSA_PROFILE", "1")

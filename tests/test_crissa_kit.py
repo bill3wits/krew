@@ -148,7 +148,11 @@ def test_the_installer_copies_the_monitor_and_pins_the_prompt_without_running_he
     # a missing job is only reported without --crons (nothing runs hermes)
     r2 = subprocess.run([sys.executable, str(SCRIPTS / "krew-crew-install.py"), "--hermes-home", str(tmp_path / "h2"),
                          "--krew-home", str(kh)], capture_output=True, text=True, env=env)
-    assert r2.returncode == 0 and "crissa/needs-crissa-watch: missing (--crons creates it)" in r2.stdout
+    assert r2.returncode == 0 and "crissa/needs-crissa-watch: not created (the idle front-door profile is retired" in r2.stdout   # k31
+    assert not (tmp_path / "h2" / "profiles" / "crissa").exists()
+    r3 = subprocess.run([sys.executable, str(SCRIPTS / "krew-crew-install.py"), "--hermes-home", str(tmp_path / "h3"),
+                         "--krew-home", str(kh)], capture_output=True, text=True, env={**env, "KREW_INIT_CRISSA_PROFILE": "1"})
+    assert r3.returncode == 0 and "crissa/needs-crissa-watch: missing (--crons creates it)" in r3.stdout     # the switch brings it back
 
 
 def test_the_watch_reads_the_board_read_only_and_beats_under_krew_home(tmp_path, monkeypatch):
@@ -168,6 +172,7 @@ def test_the_watch_reads_the_board_read_only_and_beats_under_krew_home(tmp_path,
     monkeypatch.setenv("KREW_HERMES", str(hermes))
     monkeypatch.setenv("CRISSA_PLAYER", "http://127.0.0.1:9")
     monkeypatch.setenv("KREW_OWNER_NAME", "Pat")
+    monkeypatch.setenv("KREW_INIT_CRISSA_PROFILE", "1")      # k31: this test covers what the front-door profile gets when it is made
     monkeypatch.setenv("KREW_OWNER_ID", "pat")
     r = subprocess.run([sys.executable, str(SCRIPTS / "crissa-needs-watch.py")], capture_output=True, text=True,
                        env={**os.environ, "KREW_HOME": str(kh), "KREW_HERMES": str(hermes), "KREW_OWNER_NAME": "Pat",
@@ -279,7 +284,8 @@ def test_krew_tts_walks_the_crissa_tiers_in_order_and_clips_at_a_sentence(monkey
 
 
 # ---- her config: the hands' ceiling, voice in and out, the SOUL ----------------------------------------------------
-def test_init_uncomments_the_front_doors_blocks_and_copies_her_hands_ceiling(tmp_path):
+def test_init_uncomments_the_front_doors_blocks_and_copies_her_hands_ceiling(tmp_path, monkeypatch):
+    monkeypatch.setenv("KREW_INIT_CRISSA_PROFILE", "1")      # k31: what the front-door profile gets when it is made
     init = _load("krewtest_init_zk", ROOT / "scripts" / "krew_install_init.py")
     template = (ROOT / "config" / "config.example.yaml").read_text(encoding="utf-8")
     z = init.profile_config(template, "crissa", "http://127.0.0.1:8000/v1", "ops", "K", api_key=False)

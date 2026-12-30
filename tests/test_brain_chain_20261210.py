@@ -177,3 +177,10 @@ def test_crew_with_a_model_goes_on_and_no_machine_path_is_the_default(tmp_path):
     r = _engine(tmp_path, {"CREW_MODEL": str(tmp_path / "m")})
     assert r.returncode == 0 and str(tmp_path / "m") in r.stdout
     assert "CREW_MODEL" in (ROOT / "engines" / "start-engine.sh").read_text()
+
+
+@pytest.fixture(autouse=True)
+def _the_front_door_profile_on(monkeypatch):
+    """k31: a fresh install no longer creates the front-door profile "crissa"; this file covers what that profile gets
+    when it IS created (KREW_INIT_CRISSA_PROFILE=1) or already exists. The retirement itself: test_init_no_crissa_profile_20261224.py."""
+    monkeypatch.setenv("KREW_INIT_CRISSA_PROFILE", "1")

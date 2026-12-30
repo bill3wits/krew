@@ -9,11 +9,17 @@ ONLY WHAT THE REMOTE LACKS (k28 / E6): a new ref (a new tag, a new branch) has n
 whole history, which refused commits that are already public. The range is now `<local> --not --remotes=<remote name>`
 (git passes the remote's name as the hook's first argument), and a push that carries nothing the remote lacks is passed
 without reading anything. With no remote-tracking ref at all the range is still everything.
+
+THE REMOTE'S OWN TIPS (k31): a clone that never fetched does not show a commit another clone already pushed. For a new
+ref the hook also asks the remote it is pushing to which tips it holds (`git ls-remote`, the same remote, the same push;
+5 s limit; kill KREW_PREPUSH_ASK_REMOTE=0) and treats the tips this clone has as already public. A remote that cannot
+be asked changes nothing: the range stays as it was, never a pass for unread commits.
 """
 from __future__ import annotations
 
 import importlib.util
 import io
+import os
 import re
 import subprocess
 import sys
@@ -52,13 +58,37 @@ def load_scrub(tree: Path):
         sys.path.remove(str(tree / "tests"))
 
 
+def remote_tips(remote_name: str) -> list[str]:
+    """The shas the named remote holds as branch and tag tips and this clone also has (k31); [] when it cannot be asked."""
+    if not remote_name or os.environ.get("KREW_PREPUSH_ASK_REMOTE", "1").strip() == "0":
+        return []
+    try:
+        out = subprocess.run(["git", "ls-remote", "--heads", "--tags", remote_name], capture_output=True, text=True,
+                             timeout=5, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if out.returncode != 0:
+        return []
+    tips = []
+    for ln in out.stdout.splitlines():
+        sha = ln.split("\t", 1)[0].strip()
+        if re.fullmatch(r"[0-9a-f]{40}", sha) and subprocess.run(["git", "cat-file", "-e", sha + "^{commit}"],
+                                                                 capture_output=True).returncode == 0:
+            tips.append(sha)
+    return tips
+
+
+def _new_ref_range(local: str, remote_name: str) -> list[str]:
+    return [local, "--not", "--remotes=%s" % remote_name if remote_name else "--remotes", *remote_tips(remote_name)]
+
+
 def new_commits(local: str, remote: str, remote_name: str = "") -> list[str]:
     """The commits this push adds: remote..local for an existing ref; for a new ref everything not reachable from a
     remote-tracking ref of that remote (every remote when its name is not known)."""
     if remote != ZERO:
         cmd = ["git", "rev-list", "%s..%s" % (remote, local)]
     else:
-        cmd = ["git", "rev-list", local, "--not", "--remotes=%s" % remote_name if remote_name else "--remotes"]
+        cmd = ["git", "rev-list", *_new_ref_range(local, remote_name)]
     out = subprocess.run(cmd, capture_output=True, text=True)
     return out.stdout.split() if out.returncode == 0 else [local]
 
@@ -87,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
         if remote != ZERO:
             rng = ["%s..%s" % (remote, local)]
         else:
-            rng = [local, "--not", "--remotes=%s" % remote_name if remote_name else "--remotes"]
+            rng = _new_ref_range(local, remote_name)
         log = subprocess.run(["git", "log", "--format=%H%x01%an%x01%ae%x01%cn%x01%ce%x01%B%x00", *rng],
                              capture_output=True, text=True, check=True).stdout
         for rec in log.split("\x00"):

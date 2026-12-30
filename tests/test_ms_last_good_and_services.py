@@ -234,14 +234,17 @@ def _ledger(*rows):
 
 
 def test_drift_reconciles_applied_rows_and_names_holds_crossed(box):
-    day = "2026-09-16"
+    today = dt.date.today()
+    day = today.isoformat()
+    hold_ts = (today - dt.timedelta(days=15)).isoformat()
+    old_ts = (today - dt.timedelta(days=6)).isoformat()
     drift = {"changed": {"av": ["17.0.0", "18.0.0"], "cryptography": ["44.0.0", "46.0.0"],
                          "boto3": ["1.40.0", "1.40.1"]},
              "added": ["newpkg"], "added_v": {"newpkg": "0.1"},
              "removed": ["jsonref"], "removed_v": {"jsonref": "1.1.0"}, "n": 5}
     ledger = _ledger(
         {"env": "cosyvoice", "package": "av", "decision": "hold", "reason": "av 18 drops ffmpeg 6",
-         "source": "t_research", "ts": "2026-09-01"},
+         "source": "t_research", "ts": hold_ts},
         {"env": "cosyvoice", "package": "boto3", "decision": "applied", "target": "1.40.1", "ts": day},
         {"env": "cosyvoice", "package": "cryptography", "decision": "applied", "target": "45.0.0", "ts": day},
         {"env": "rail-stt", "package": "newpkg", "decision": "applied", "target": "0.1", "ts": day},
@@ -253,23 +256,26 @@ def test_drift_reconciles_applied_rows_and_names_holds_crossed(box):
     assert [(h["package"], h["decision"], h["from"], h["to"]) for h in r["against_hold"]] == \
         [("av", "hold", "17.0.0", "18.0.0")]
     old = _ledger({"env": "cosyvoice", "package": "boto3", "decision": "applied",
-                   "target": "1.40.1", "ts": "2026-09-10"})
+                   "target": "1.40.1", "ts": old_ts})
     assert ms.reconcile_drift("cosyvoice", drift, old, day)["explained_by"] == [], "that day only"
 
 
 def test_unexplained_drift_smokes_and_files_one_ready_card_per_env_per_day(box, monkeypatch):
+    today = dt.date.today()
+    day = today.isoformat()
+    hold_ts = (today - dt.timedelta(days=15)).isoformat()
     ms.save_decisions(_ledger({"env": "cosyvoice", "package": "av", "decision": "hold",
-                               "reason": "researched", "source": "t_475b98da", "ts": "2026-09-01"}))
+                               "reason": "researched", "source": "t_475b98da", "ts": hold_ts}))
     calls = []
     monkeypatch.setattr(ms, "_drift_card_create",
                         lambda **kw: calls.append(kw) or (True, "t_deadbeef"))
     monkeypatch.setattr(ms, "smoke", lambda name, py: True)
     drift = {"changed": {"av": ["17.0.0", "18.0.0"]}, "added": ["cryptography"],
              "added_v": {"cryptography": "46.0.0"}, "removed": [], "n": 2}
-    now = dt.datetime(2026, 9, 16, 22, 55)
+    now = dt.datetime.combine(today, dt.time(22, 55))
     row = ms.record_drift("cosyvoice", sys.executable, drift, source="survey", now=now)
-    assert row["smoke"] is True and row["card"] == "ms-drift:cosyvoice:2026-09-16" and row["card_filed"]
-    assert len(calls) == 1 and calls[0]["idemp"] == "ms-drift:cosyvoice:2026-09-16"
+    assert row["smoke"] is True and row["card"] == f"ms-drift:cosyvoice:{day}" and row["card_filed"]
+    assert len(calls) == 1 and calls[0]["idemp"] == f"ms-drift:cosyvoice:{day}"
     body = calls[0]["body"]
     assert "av 17.0.0 → 18.0.0" in body and "against hold" in body and "t_475b98da" in body
     assert "Smoke: GREEN" in body and "--restore-plan cosyvoice" in body
